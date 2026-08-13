@@ -1,0 +1,153 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { CASE } from '../data/case'
+
+const TOP_LINKS = [
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/evidence', label: 'Evidence' },
+  { to: '/suspects', label: 'Persons of Interest' },
+  { to: '/forensics', label: 'Database' },
+  { to: '/submit', label: 'Submit Findings' },
+] as const
+
+const SIDE_LINKS = [
+  { to: '/', label: 'Dashboard', end: true },
+  { to: '/evidence', label: 'Evidence' },
+  { to: '/suspects', label: 'Persons of Interest' },
+  { to: '/forensics', label: 'Relationship Map' },
+  { to: '/timeline', label: 'Case Timeline' },
+  { to: '/crisis', label: 'Investigation Notes' },
+  { to: '/communications', label: 'Communications' },
+  { to: '/submit', label: 'Briefing' },
+] as const
+
+function Seal({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" strokeWidth="0.75" />
+      <path
+        d="M32 14l2 6h6l-5 4 2 6-5-3.5L27 30l2-6-5-4h6z"
+        fill="currentColor"
+      />
+      <path
+        d="M20 38c4-8 9-12 12-13 3 1 8 5 12 13"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <rect x="28" y="26" width="8" height="14" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function Layout() {
+  return (
+    <div className="mfb-shell">
+      <header className="mfb-top">
+        <div className="mfb-top__brand">
+          <Seal className="mfb-top__seal" />
+          <div>
+            <strong>META FORENSICS BUREAU</strong>
+            <span>DIGITAL EVIDENCE DIVISION</span>
+          </div>
+        </div>
+
+        <nav className="mfb-top__nav" aria-label="Primary">
+          {TOP_LINKS.map((link) => (
+            <NavLink
+              key={link.to + link.label}
+              to={link.to}
+              end={'end' in link ? link.end : false}
+              className={({ isActive }) =>
+                `mfb-top__link${isActive ? ' is-active' : ''}`
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="mfb-top__actions">
+          <button type="button" className="mfb-unit-select">
+            UNIT {CASE.unitName.toUpperCase()}
+            <span aria-hidden="true">▾</span>
+          </button>
+          <button type="button" className="mfb-icon-btn" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z" />
+              <path d="M10 21h4" />
+            </svg>
+          </button>
+          <button type="button" className="mfb-icon-btn" aria-label="Account">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div className="mfb-shell__body">
+        <aside className="mfb-side">
+          <section className="mfb-side__unit">
+            <h2>UNIT DETAILS</h2>
+            <dl>
+              <div>
+                <dt>Unit Name</dt>
+                <dd>{CASE.unitName}</dd>
+              </div>
+              <div>
+                <dt>Unit ID</dt>
+                <dd>{CASE.unitId}</dd>
+              </div>
+              <div>
+                <dt>Clearance</dt>
+                <dd>{CASE.clearance}</dd>
+              </div>
+            </dl>
+            <button type="button" className="mfb-btn mfb-btn--ghost">
+              VIEW UNIT PROFILE
+            </button>
+          </section>
+
+          <nav className="mfb-side__nav" aria-label="Modules">
+            {SIDE_LINKS.map((link) => (
+              <NavLink
+                key={link.to + link.label}
+                to={link.to}
+                end={'end' in link ? link.end : false}
+                className={({ isActive }) =>
+                  `mfb-side__link${isActive ? ' is-active' : ''}`
+                }
+              >
+                <span className="mfb-side__dot" aria-hidden="true" />
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <section className="mfb-side__help">
+            <p>NEED ASSISTANCE?</p>
+            <button type="button" className="mfb-btn">
+              REQUEST SUPPORT
+            </button>
+            <div className="mfb-side__secure">
+              <span className="mfb-live" />
+              MFB SECURE CHANNEL CONNECTED
+            </div>
+          </section>
+        </aside>
+
+        <main className="mfb-main">
+          <Outlet />
+        </main>
+      </div>
+
+      <footer className="mfb-foot">
+        <span>© 2026 Meta Forensics Bureau. All rights reserved.</span>
+        <span>All operations are classified. Unauthorized access is prohibited.</span>
+        <span className="mfb-foot__secure">SECURE CHANNEL ENCRYPTED</span>
+      </footer>
+    </div>
+  )
+}
