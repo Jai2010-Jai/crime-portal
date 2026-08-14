@@ -7,18 +7,28 @@ function riskTag(risk: RiskLevel) {
   return 'tag'
 }
 
-function Dossier({ s }: { s: Suspect }) {
+function Dossier({ s, photoExpanded, onPhotoClick }: {
+  s: Suspect
+  photoExpanded: boolean
+  onPhotoClick: () => void
+}) {
   const v = s.vitals
   return (
-    <div className="dossier">
-      <div className="dossier__photo">
-        <img src={s.portrait} alt="" />
+    <div className={`dossier${photoExpanded ? ' is-photo-expanded' : ''}`}>
+      <button
+        type="button"
+        className="dossier__photo"
+        onClick={onPhotoClick}
+        aria-expanded={photoExpanded}
+        aria-label={photoExpanded ? 'Collapse file photo' : 'Expand file photo'}
+      >
+        <img src={s.portrait} alt={`${s.name} file photo`} />
         <div className="mono">
           {s.id}
           <br />
-          FILE PHOTO
+          FILE PHOTO · {photoExpanded ? 'CLICK TO SHRINK' : 'CLICK TO EXPAND'}
         </div>
-      </div>
+      </button>
 
       <div className="dossier__main">
         <table className="data data--compact">
@@ -141,8 +151,19 @@ function Dossier({ s }: { s: Suspect }) {
 }
 
 export function Suspects() {
-  const [openId, setOpenId] = useState<string | null>(SUSPECTS[0]?.id ?? null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [photoExpanded, setPhotoExpanded] = useState(false)
   const open = SUSPECTS.find((s) => s.id === openId) ?? null
+
+  function selectPoi(id: string) {
+    if (openId === id) {
+      setOpenId(null)
+      setPhotoExpanded(false)
+      return
+    }
+    setOpenId(id)
+    setPhotoExpanded(false)
+  }
 
   return (
     <div className="page">
@@ -157,55 +178,72 @@ export function Suspects() {
       </div>
 
       <section className="win">
-        <div className="win__title">POI index</div>
-        <div className="win__body win__body--flush">
-          <table className="grid grid--selectable">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th></th>
-                <th>Name</th>
-                <th>Age</th>
-                <th>Ht</th>
-                <th>Shoe</th>
-                <th>Occupation</th>
-                <th>Risk</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SUSPECTS.map((s) => (
-                <tr
+        <div className="win__title">
+          Mugshot gallery — click a photo to expand dossier below
+        </div>
+        <div className="win__body">
+          <div className="poi-gallery" role="list">
+            {SUSPECTS.map((s) => {
+              const active = openId === s.id
+              return (
+                <button
                   key={s.id}
-                  className={openId === s.id ? 'is-selected' : ''}
-                  onClick={() => setOpenId(s.id)}
+                  type="button"
+                  role="listitem"
+                  className={`poi-card${active ? ' is-active' : ''}`}
+                  onClick={() => selectPoi(s.id)}
+                  aria-expanded={active}
+                  aria-controls={active ? 'poi-dossier-panel' : undefined}
                 >
-                  <td className="mono">{s.id}</td>
-                  <td className="thumb-cell">
+                  <span className="poi-card__frame">
                     <img src={s.portrait} alt="" />
-                  </td>
-                  <td>{s.name}</td>
-                  <td>{s.vitals.age}</td>
-                  <td>{s.vitals.height}</td>
-                  <td>{s.vitals.shoeSize}</td>
-                  <td>{s.occupation}</td>
-                  <td>
-                    <span className={riskTag(s.risk)}>{s.risk}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </span>
+                  <span className="poi-card__meta">
+                    <span className="poi-card__id mono">{s.id}</span>
+                    <span className="poi-card__name">{s.name}</span>
+                    <span className={`poi-card__risk ${riskTag(s.risk)}`}>
+                      {s.risk}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       </section>
 
       {open ? (
-        <section className="win" style={{ marginTop: 8 }}>
-          <div className="win__title">Dossier — {open.name}</div>
+        <section
+          id="poi-dossier-panel"
+          className="win poi-dossier-panel"
+          style={{ marginTop: 8 }}
+        >
+          <div className="win__title">
+            Dossier — {open.name}{' '}
+            <button
+              type="button"
+              className="poi-dossier-close"
+              onClick={() => {
+                setOpenId(null)
+                setPhotoExpanded(false)
+              }}
+            >
+              CLOSE
+            </button>
+          </div>
           <div className="win__body">
-            <Dossier s={open} />
+            <Dossier
+              s={open}
+              photoExpanded={photoExpanded}
+              onPhotoClick={() => setPhotoExpanded((v) => !v)}
+            />
           </div>
         </section>
-      ) : null}
+      ) : (
+        <p className="poi-gallery-hint mono">
+          Select a mugshot above to load the full file below.
+        </p>
+      )}
     </div>
   )
 }

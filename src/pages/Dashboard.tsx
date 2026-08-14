@@ -63,6 +63,7 @@ function Fingerprint() {
 export function Dashboard() {
   const [tasks, setTasks] = useState(TASKS_INIT)
   const [note, setNote] = useState('')
+  const [expandedPoi, setExpandedPoi] = useState<string | null>(null)
   const board = EVIDENCE.slice(0, 10)
   const recovered = CASE.evidenceRecovered
 
@@ -151,19 +152,44 @@ export function Dashboard() {
             <Link to="/suspects">OPEN</Link>
           </header>
           <ul className="suspect-list">
-            {SUSPECTS.map((s) => (
-              <li key={s.id}>
-                <img src={s.portrait} alt="" />
-                <div>
-                  <strong>{s.name}</strong>
-                  <span>{s.occupation}</span>
-                </div>
-                <div className={`risk risk--${riskTone(s.risk)}`}>
-                  <em>RISK</em>
-                  <b />
-                </div>
-              </li>
-            ))}
+            {SUSPECTS.map((s) => {
+              const active = expandedPoi === s.id
+              return (
+                <li key={s.id} className={active ? 'is-expanded' : ''}>
+                  <button
+                    type="button"
+                    className="suspect-list__hit"
+                    onClick={() =>
+                      setExpandedPoi((id) => (id === s.id ? null : s.id))
+                    }
+                    aria-expanded={active}
+                  >
+                    <img src={s.portrait} alt="" />
+                    <div>
+                      <strong>{s.name}</strong>
+                      <span>{s.occupation}</span>
+                    </div>
+                    <div className={`risk risk--${riskTone(s.risk)}`}>
+                      <em>RISK</em>
+                      <b />
+                    </div>
+                  </button>
+                  {active ? (
+                    <div className="suspect-list__detail">
+                      <img src={s.portrait} alt="" className="suspect-list__detail-photo" />
+                      <div>
+                        <p>
+                          <b>{s.id}</b> · {s.alias || s.relationship}
+                        </p>
+                        <p>{s.vitals.age} yrs · {s.vitals.height} · {s.vitals.sex}</p>
+                        <p className="suspect-list__detail-bg">{s.background}</p>
+                        <Link to="/suspects">Open full dossier →</Link>
+                      </div>
+                    </div>
+                  ) : null}
+                </li>
+              )
+            })}
           </ul>
         </section>
 
