@@ -11,10 +11,12 @@ import { Login } from './pages/Login'
 import { Submission } from './pages/Submission'
 import { Suspects } from './pages/Suspects'
 import { Timeline } from './pages/Timeline'
+import { Welcome } from './pages/Welcome'
 import type { ReactNode } from 'react'
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { authenticated } = useAuth()
+  const { authenticated, ready } = useAuth()
+  if (!ready) return null
   if (!authenticated) return <Navigate to="/login" replace />
   return children
 }
@@ -26,6 +28,14 @@ export default function App() {
         <Atmosphere />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/welcome"
+            element={
+              <RequireAuth>
+                <Welcome />
+              </RequireAuth>
+            }
+          />
           <Route
             path="/"
             element={

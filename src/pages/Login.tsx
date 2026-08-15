@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { CASE, VICTIM } from '../data/case'
-import { AUTH_HINT, useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/AuthContext'
+import { useDemoAuth } from '../lib/firebase'
+import { DEMO_PASSWORD } from '../data/teams'
 
 function BureauSeal({ className }: { className?: string }) {
   return (
@@ -113,7 +115,7 @@ export function Login() {
   const [error, setError] = useState('')
 
   if (authenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/welcome" replace />
   }
 
   async function onSubmit(e: FormEvent) {
@@ -248,7 +250,7 @@ export function Login() {
                   autoComplete="username"
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
-                  placeholder={AUTH_HINT.team}
+                  placeholder="TEAM-01"
                   required
                 />
               </label>
@@ -268,9 +270,15 @@ export function Login() {
               <button type="submit" className="mfb-login__submit">
                 [ ACCESS SECURE PORTAL → ]
               </button>
-              <p className="mfb-login__hint">
-                Authorized unit demo: {AUTH_HINT.team} / {AUTH_HINT.password}
-              </p>
+              {useDemoAuth ? (
+                <p className="mfb-login__hint">
+                  Demo mode: TEAM-01 … TEAM-19 / {DEMO_PASSWORD}
+                </p>
+              ) : (
+                <p className="mfb-login__hint">
+                  Enter your assigned team designation and access key.
+                </p>
+              )}
             </>
           )}
         </form>
@@ -291,7 +299,7 @@ export function Login() {
         </div>
         <div>
           <span>AUTHORIZED UNITS</span>
-          <strong>18</strong>
+                  <strong>19</strong>
         </div>
         <div>
           <span>LAST BRIEF</span>

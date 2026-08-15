@@ -2104,3 +2104,217 @@ img {
     text-align: center;
   }
 }
+
+/* —— Welcome / unit briefing —— */
+.welcome {
+  position: relative;
+  min-height: 100vh;
+  color: #e8dcc8;
+  overflow: hidden;
+}
+
+.welcome__desk {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(167, 112, 58, 0.18), transparent 50%),
+    radial-gradient(ellipse at 80% 100%, rgba(40, 20, 10, 0.7), transparent 55%),
+    linear-gradient(160deg, #120e0a 0%, #1a1410 45%, #0c0a08 100%);
+  z-index: 0;
+}
+
+.welcome__top,
+.welcome__stage {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid rgba(197, 160, 115, 0.25);
+}
+
+.welcome__bureau {
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  color: #c5a073;
+}
+
+.welcome__case {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.welcome__clearance {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: #7dcea0;
+  border: 1px solid rgba(125, 206, 160, 0.45);
+  padding: 0.4rem 0.75rem;
+}
+
+.welcome__stage {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+  text-align: center;
+}
+
+.welcome__tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  color: #a88455;
+  margin: 0 0 1rem;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f3e6d0;
+}
+
+.welcome__team {
+  color: #c5a073;
+}
+
+.welcome__lede {
+  max-width: 36rem;
+  margin: 1rem auto 2.5rem;
+  line-height: 1.55;
+  opacity: 0.82;
+}
+
+.welcome__roster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2.75rem;
+}
+
+.welcome-agent {
+  background: rgba(18, 14, 10, 0.55);
+  border: 1px solid rgba(197, 160, 115, 0.28);
+  padding: 1rem 0.85rem 1.25rem;
+  animation: welcome-rise 0.7s ease both;
+}
+
+.welcome-agent:nth-child(2) { animation-delay: 0.08s; }
+.welcome-agent:nth-child(3) { animation-delay: 0.16s; }
+.welcome-agent:nth-child(4) { animation-delay: 0.24s; }
+
+@keyframes welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-agent__photo {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 0.9rem;
+  background: #0a0806;
+  border: 1px solid rgba(197, 160, 115, 0.35);
+  overflow: hidden;
+}
+
+.welcome-agent__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.05) saturate(0.85);
+}
+
+.welcome-agent__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(
+      -12deg,
+      transparent,
+      transparent 6px,
+      rgba(197, 160, 115, 0.06) 6px,
+      rgba(197, 160, 115, 0.06) 7px
+    );
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1.6rem;
+  letter-spacing: 0.12em;
+  color: #c5a073;
+}
+
+.welcome-agent h2 {
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: #e8dcc8;
+}
+
+.welcome-agent p {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  opacity: 0.55;
+}
+
+.welcome__enter {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: #120e0a;
+  background: #c5a073;
+  padding: 0.9rem 1.4rem;
+  text-decoration: none;
+  border: 1px solid #c5a073;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.welcome__enter:hover {
+  background: transparent;
+  color: #c5a073;
+}
+
+.welcome--loading {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: #c5a073;
+  font-family: 'IBM Plex Mono', monospace;
+}
+
+@media (max-width: 900px) {
+  .welcome__roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .welcome__roster {
+    grid-template-columns: 1fr;
+    max-width: 280px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .welcome__top {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}

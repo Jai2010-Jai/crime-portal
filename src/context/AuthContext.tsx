@@ -2,51 +2,219 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
+import {
+  DEMO_PASSWORD,
+  findTeamByName,
+  findTeamBySlug,
+  type TeamProfile,
+} from '../data/teams'
+import {
+  getDb,
+  getFirebaseAuth,
+  isFirebaseConfigured,
+  slugifyTeamName,
+  teamEmailFromSlug,
+  useDemoAuth,
+} from '../lib/firebase'
 
 interface AuthContextValue {
   authenticated: boolean
   authorizing: boolean
+  ready: boolean
+  team: TeamProfile | null
   login: (teamName: string, password: string) => Promise<boolean>
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-const VALID_TEAM = 'UNIT-07'
-const VALID_PASSWORD = 'TRACE-2026'
+const SESSION_KEY = 'dd-team-slug'
+
+function teamFromFirestoreData(
+  slug: string,
+  data: Record<string, unknown> | undefined,
+  fallbackName: string,
+): TeamProfile {
+  const local = findTeamBySlug(slug)
+  if (!data) {
+    return (
+      local ?? {
+        id: slug,
+        name: fallbackName,
+        slug,
+        members: [],
+      }
+    )
+  }
+
+  const membersRaw = Array.isArray(data.members) ? data.members : []
+  const members = membersRaw.map((m) => {
+    const row = (m ?? {}) as Record<string, unknown>
+    return {
+      realName: String(row.realName ?? ''),
+      agentName: String(row.agentName ?? 'Agent Unknown'),
+      photo: String(row.photo ?? ''),
+    }
+  })
+
+  return {
+    id: String(data.id ?? slug),
+    name: String(data.name ?? fallbackName),
+    slug,
+    members: members.length ? members : (local?.members ?? []),
+  }
+}
+
+async function loadTeamProfile(
+  slug: string,
+  fallbackName: string,
+): Promise<TeamProfile> {
+  const local =
+    findTeamBySlug(slug) ?? findTeamByName(fallbackName) ?? null
+
+  if (useDemoAuth || !isFirebaseConfigured()) {
+    return (
+      local ?? {
+        id: slug,
+        name: fallbackName,
+        slug,
+        members: [],
+      }
+    )
+  }
+
+  try {
+    const snap = await getDoc(doc(getDb(), 'teams', slug))
+    if (snap.exists()) {
+      const fromFs = teamFromFirestoreData(
+        slug,
+        snap.data() as Record<string, unknown>,
+        fallbackName,
+      )
+      // Prefer local roster if Firestore doc has no members yet
+      if (fromFs.members.length) return fromFs
+    }
+  } catch {
+    // fall through to local
+  }
+
+  return (
+    local ?? {
+      id: slug,
+      name: fallbackName,
+      slug,
+      members: [],
+    }
+  )
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [authenticated, setAuthenticated] = useState(() => {
-    return sessionStorage.getItem('dd-auth') === '1'
-  })
+  const [authenticated, setAuthenticated] = useState(false)
   const [authorizing, setAuthorizing] = useState(false)
+  const [ready, setReady] = useState(false)
+  const [team, setTeam] = useState<TeamProfile | null>(null)
+
+  useEffect(() => {
+    if (useDemoAuth || !isFirebaseConfigured()) {
+      const slug = sessionStorage.getItem(SESSION_KEY)
+      if (slug) {
+        void loadTeamProfile(slug, slug).then((profile) => {
+          setTeam(profile)
+          setAuthenticated(true)
+          setReady(true)
+        })
+      } else {
+        setReady(true)
+      }
+      return
+    }
+
+    const auth = getFirebaseAuth()
+    const unsub = onAuthStateChanged(auth, (next) => {
+      void (async () => {
+        if (!next) {
+          setAuthenticated(false)
+          setTeam(null)
+          sessionStorage.removeItem(SESSION_KEY)
+          setReady(true)
+          return
+        }
+        const slug =
+          sessionStorage.getItem(SESSION_KEY) ||
+          next.email?.split('@')[0] ||
+          'unknown'
+        const profile = await loadTeamProfile(slug, slug)
+        setTeam(profile)
+        setAuthenticated(true)
+        setReady(true)
+      })()
+    })
+    return unsub
+  }, [])
 
   const login = useCallback(async (teamName: string, password: string) => {
     setAuthorizing(true)
-    await new Promise((r) => setTimeout(r, 1400))
-    const ok =
-      teamName.trim().toUpperCase() === VALID_TEAM &&
-      password.trim().toUpperCase() === VALID_PASSWORD
-    if (ok) {
-      sessionStorage.setItem('dd-auth', '1')
+    try {
+      const trimmed = teamName.trim()
+      const local = findTeamByName(trimmed)
+      const slug = local?.slug ?? slugifyTeamName(trimmed)
+
+      if (useDemoAuth || !isFirebaseConfigured()) {
+        await new Promise((r) => setTimeout(r, 900))
+        const ok =
+          Boolean(local) && password.trim().toUpperCase() === DEMO_PASSWORD
+        if (!ok) return false
+        const profile = await loadTeamProfile(slug, local?.name ?? trimmed)
+        sessionStorage.setItem(SESSION_KEY, slug)
+        setTeam(profile)
+        setAuthenticated(true)
+        return true
+      }
+
+      const email = teamEmailFromSlug(slug)
+      await signInWithEmailAndPassword(getFirebaseAuth(), email, password)
+      const profile = await loadTeamProfile(slug, local?.name ?? trimmed)
+      sessionStorage.setItem(SESSION_KEY, slug)
+      setTeam(profile)
       setAuthenticated(true)
+      return true
+    } catch {
+      return false
+    } finally {
+      setAuthorizing(false)
     }
-    setAuthorizing(false)
-    return ok
   }, [])
 
-  const logout = useCallback(() => {
-    sessionStorage.removeItem('dd-auth')
+  const logout = useCallback(async () => {
+    sessionStorage.removeItem(SESSION_KEY)
+    setTeam(null)
     setAuthenticated(false)
+    if (!useDemoAuth && isFirebaseConfigured()) {
+      await signOut(getFirebaseAuth())
+    }
   }, [])
 
   const value = useMemo(
-    () => ({ authenticated, authorizing, login, logout }),
-    [authenticated, authorizing, login, logout],
+    () => ({
+      authenticated,
+      authorizing,
+      ready,
+      team,
+      login,
+      logout,
+    }),
+    [authenticated, authorizing, ready, team, login, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -56,9 +224,4 @@ export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
   return ctx
-}
-
-export const AUTH_HINT = {
-  team: VALID_TEAM,
-  password: VALID_PASSWORD,
 }

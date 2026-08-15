@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { CASE } from '../data/case'
+import { useAuth } from '../context/AuthContext'
 
 const TOP_LINKS = [
   { to: '/', label: 'Dashboard', end: true },
@@ -41,6 +42,10 @@ function Seal({ className }: { className?: string }) {
 }
 
 export function Layout() {
+  const { team, logout } = useAuth()
+  const unitName = team?.name ?? CASE.unitName
+  const unitId = team?.id?.toUpperCase() ?? CASE.unitId
+
   return (
     <div className="mfb-shell">
       <header className="mfb-top">
@@ -68,17 +73,22 @@ export function Layout() {
         </nav>
 
         <div className="mfb-top__actions">
-          <button type="button" className="mfb-unit-select">
-            UNIT {CASE.unitName.toUpperCase()}
+          <NavLink to="/welcome" className="mfb-unit-select">
+            {unitName.toUpperCase()}
             <span aria-hidden="true">▾</span>
-          </button>
+          </NavLink>
           <button type="button" className="mfb-icon-btn" aria-label="Notifications">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
               <path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z" />
               <path d="M10 21h4" />
             </svg>
           </button>
-          <button type="button" className="mfb-icon-btn" aria-label="Account">
+          <button
+            type="button"
+            className="mfb-icon-btn"
+            aria-label="Sign out"
+            onClick={() => void logout()}
+          >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5">
               <circle cx="12" cy="8" r="3.5" />
               <path d="M5 19c1.5-3 4-4.5 7-4.5s5.5 1.5 7 4.5" />
@@ -94,20 +104,20 @@ export function Layout() {
             <dl>
               <div>
                 <dt>Unit Name</dt>
-                <dd>{CASE.unitName}</dd>
+                <dd>{unitName}</dd>
               </div>
               <div>
                 <dt>Unit ID</dt>
-                <dd>{CASE.unitId}</dd>
+                <dd>{unitId}</dd>
               </div>
               <div>
                 <dt>Clearance</dt>
                 <dd>{CASE.clearance}</dd>
               </div>
             </dl>
-            <button type="button" className="mfb-btn mfb-btn--ghost">
+            <NavLink to="/welcome" className="mfb-btn mfb-btn--ghost">
               VIEW UNIT PROFILE
-            </button>
+            </NavLink>
           </section>
 
           <nav className="mfb-side__nav" aria-label="Modules">

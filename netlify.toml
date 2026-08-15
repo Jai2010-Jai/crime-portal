@@ -1,0 +1,18 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  VITE_USE_DEMO_AUTH = "false"
+  VITE_FIREBASE_API_KEY = "AIzaSyAy5iK6hUMFb0LxB2cc8FbtYljVQC8UVqM"
+  VITE_FIREBASE_AUTH_DOMAIN = "digitaldoomsday.firebaseapp.com"
+  VITE_FIREBASE_PROJECT_ID = "digitaldoomsday"
+  VITE_FIREBASE_STORAGE_BUCKET = "digitaldoomsday.firebasestorage.app"
+  VITE_FIREBASE_MESSAGING_SENDER_ID = "5766076478"
+  VITE_FIREBASE_APP_ID = "1:5766076478:web:724584e75f91c7ef7a196f"
+  VITE_FIREBASE_MEASUREMENT_ID = "G-NLCL4PBREY"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

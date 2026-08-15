@@ -1,0 +1,211 @@
+[
+  {
+    "id": "team-01",
+    "name": "TEAM-01",
+    "password": "REPLACE_ME_01",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-01/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-01/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-01/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-01/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-02",
+    "name": "TEAM-02",
+    "password": "REPLACE_ME_02",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-02/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-02/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-02/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-02/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-03",
+    "name": "TEAM-03",
+    "password": "REPLACE_ME_03",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-03/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-03/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-03/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-03/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-04",
+    "name": "TEAM-04",
+    "password": "REPLACE_ME_04",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-04/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-04/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-04/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-04/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-05",
+    "name": "TEAM-05",
+    "password": "REPLACE_ME_05",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-05/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-05/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-05/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-05/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-06",
+    "name": "TEAM-06",
+    "password": "REPLACE_ME_06",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-06/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-06/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-06/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-06/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-07",
+    "name": "TEAM-07",
+    "password": "REPLACE_ME_07",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-07/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-07/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-07/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-07/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-08",
+    "name": "TEAM-08",
+    "password": "REPLACE_ME_08",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-08/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-08/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-08/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-08/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-09",
+    "name": "TEAM-09",
+    "password": "REPLACE_ME_09",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-09/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-09/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-09/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-09/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-10",
+    "name": "TEAM-10",
+    "password": "REPLACE_ME_10",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-10/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-10/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-10/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-10/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-11",
+    "name": "TEAM-11",
+    "password": "REPLACE_ME_11",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-11/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-11/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-11/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-11/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-12",
+    "name": "TEAM-12",
+    "password": "REPLACE_ME_12",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-12/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-12/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-12/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-12/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-13",
+    "name": "TEAM-13",
+    "password": "REPLACE_ME_13",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-13/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-13/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-13/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-13/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-14",
+    "name": "TEAM-14",
+    "password": "REPLACE_ME_14",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-14/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-14/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-14/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-14/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-15",
+    "name": "TEAM-15",
+    "password": "REPLACE_ME_15",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-15/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-15/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-15/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-15/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-16",
+    "name": "TEAM-16",
+    "password": "REPLACE_ME_16",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-16/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-16/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-16/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-16/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-17",
+    "name": "TEAM-17",
+    "password": "REPLACE_ME_17",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-17/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-17/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-17/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-17/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-18",
+    "name": "TEAM-18",
+    "password": "REPLACE_ME_18",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-18/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-18/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-18/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-18/member-4.jpg" }
+    ]
+  },
+  {
+    "id": "team-19",
+    "name": "TEAM-19",
+    "password": "REPLACE_ME_19",
+    "members": [
+      { "realName": "First Last", "photo": "/teams/team-19/member-1.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-19/member-2.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-19/member-3.jpg" },
+      { "realName": "First Last", "photo": "/teams/team-19/member-4.jpg" }
+    ]
+  }
+]
