@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CASE, EVIDENCE, SUSPECTS, TIMELINE, VICTIM } from '../data/case'
-import { STAGE_META } from '../data/investigation'
+import { EXTERNAL_EVIDENCE, STAGE_META } from '../data/investigation'
 import { useInvestigation } from '../context/InvestigationContext'
 
 const TASKS_INIT = [
@@ -66,9 +66,10 @@ export function Dashboard() {
   const [tasks, setTasks] = useState(TASKS_INIT)
   const [note, setNote] = useState('')
   const [expandedPoi, setExpandedPoi] = useState<string | null>(null)
-  const { effectiveStage, isEvidenceUnlocked, team, casePaused } =
+  const { effectiveStage, isEvidenceUnlocked, team, casePaused, hasCrisis } =
     useInvestigation()
   const stageMeta = STAGE_META[effectiveStage]
+  const laptopLive = hasCrisis('crisis_laptop')
   const board = EVIDENCE.slice(0, 10)
   const openCount = useMemo(
     () => EVIDENCE.filter((e) => isEvidenceUnlocked(e.id, e.tags)).length,
@@ -103,9 +104,21 @@ export function Dashboard() {
           <p className="dash-objective">
             <strong>OBJECTIVE:</strong> {stageMeta.objective}
           </p>
-          <Link className="btn" to="/search" style={{ marginTop: 12 }}>
-            OPEN SEARCH TERMINAL
-          </Link>
+          <div className="login-form__actions" style={{ marginTop: 12 }}>
+            <Link className="btn" to="/search">
+              OPEN SEARCH TERMINAL
+            </Link>
+            {laptopLive ? (
+              <a
+                className="btn btn--secondary"
+                href={EXTERNAL_EVIDENCE.victimLaptop.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                OPEN VICTIM LAPTOP
+              </a>
+            ) : null}
+          </div>
         </div>
         <div className="dash-hero__side">
           <Fingerprint />

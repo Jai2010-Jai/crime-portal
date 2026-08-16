@@ -1,10 +1,14 @@
 import { Link } from 'react-router-dom'
 import { CASE, COMMUNICATIONS } from '../data/case'
+import { EXTERNAL_EVIDENCE } from '../data/investigation'
 import { useInvestigation } from '../context/InvestigationContext'
 
 export function Communications() {
-  const { hasCrisis } = useInvestigation()
+  const { hasCrisis, global } = useInvestigation()
   const unlocked = hasCrisis('crisis_laptop')
+  const laptopUrl = EXTERNAL_EVIDENCE.victimLaptop.url
+  const wa = global.evidenceMedia?.['WA-EXPORT']
+  const cdr = global.evidenceMedia?.['CDR-EXPORT']
 
   return (
     <div className="page">
@@ -36,12 +40,65 @@ export function Communications() {
         <>
           <section className="panel search-objective">
             <p className="search-objective__label">LAPTOP EXTRACT LIVE</p>
-            <h2>WhatsApp + call-history modules available</h2>
+            <h2>Victim device forensic workstation available</h2>
             <p className="hint">
-              Interrogate digital evidence via Evidence Register and POI dossiers.
-              Content can be expanded later without changing core architecture.
+              Interrogate WhatsApp threads and call history on the recovered
+              laptop image.
+            </p>
+            <div className="login-form__actions" style={{ marginTop: 12 }}>
+              <a
+                className="btn"
+                href={laptopUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                OPEN VICTIM LAPTOP
+              </a>
+              <Link className="btn btn--secondary" to="/evidence">
+                EVIDENCE REGISTER
+              </Link>
+            </div>
+            <p className="mono hint" style={{ marginTop: 8 }}>
+              {laptopUrl}
             </p>
           </section>
+
+          <section className="win">
+            <div className="win__title">Device modules</div>
+            <div className="win__body">
+              <div className="admin-btn-row">
+                <a
+                  className="btn"
+                  href={laptopUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Launch laptop workstation
+                </a>
+                {wa ? (
+                  <a
+                    className="btn btn--secondary"
+                    href={wa.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    WhatsApp export
+                  </a>
+                ) : null}
+                {cdr ? (
+                  <a
+                    className="btn btn--secondary"
+                    href={cdr.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    CDR export
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
           <section className="win">
             <div className="win__title">Secure traffic</div>
             <div className="win__body win__body--flush">

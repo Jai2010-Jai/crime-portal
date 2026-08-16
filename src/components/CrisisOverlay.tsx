@@ -1,8 +1,14 @@
+import { CRISIS_DEFS } from '../data/investigation'
 import { useInvestigation } from '../context/InvestigationContext'
 
 export function CrisisOverlay() {
   const { activeCrisis, dismissCrisis } = useInvestigation()
   if (!activeCrisis) return null
+
+  const def = CRISIS_DEFS.find((c) => c.id === activeCrisis.id)
+  const actionUrl = activeCrisis.actionUrl ?? def?.actionUrl
+  const actionLabel =
+    activeCrisis.actionLabel ?? def?.actionLabel ?? 'OPEN EVIDENCE'
 
   return (
     <div className="crisis-overlay" role="alertdialog" aria-modal="true">
@@ -17,13 +23,25 @@ export function CrisisOverlay() {
         </p>
         <h2>{activeCrisis.title}</h2>
         <p className="crisis-overlay__body">{activeCrisis.body}</p>
-        <button
-          type="button"
-          className="btn crisis-overlay__ack"
-          onClick={() => void dismissCrisis()}
-        >
-          ACKNOWLEDGE · CONTINUE INVESTIGATION
-        </button>
+        <div className="crisis-overlay__actions">
+          {actionUrl ? (
+            <a
+              className="btn"
+              href={actionUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {actionLabel}
+            </a>
+          ) : null}
+          <button
+            type="button"
+            className={`btn${actionUrl ? ' btn--secondary' : ''} crisis-overlay__ack`}
+            onClick={() => void dismissCrisis()}
+          >
+            ACKNOWLEDGE · CONTINUE INVESTIGATION
+          </button>
+        </div>
       </div>
     </div>
   )

@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { useInvestigation } from '../context/InvestigationContext'
-import { hasReachedStage } from '../data/investigation'
+import { EXTERNAL_EVIDENCE, hasReachedStage } from '../data/investigation'
 
 export function SecurePortal() {
   const { effectiveStage, advanceTo, hasCrisis } = useInvestigation()
   const granted = hasReachedStage(effectiveStage, 'qr')
+  const laptopLive = hasCrisis('crisis_laptop')
 
   return (
     <div className="page">
@@ -37,15 +38,24 @@ export function SecurePortal() {
             <h2>CASE: POKURI-17</h2>
             <div className="block-label">DIGITAL DEVICE EVIDENCE</div>
             <p>
-              STATUS: RECOVERY PENDING
-              {!hasCrisis('crisis_laptop')
-                ? ' — awaiting crisis desk release of victim device extract.'
-                : ' — laptop extract released. Review Communications / Evidence.'}
+              {laptopLive
+                ? 'STATUS: LAPTOP EXTRACT RELEASED — forensic workstation online.'
+                : 'STATUS: RECOVERY PENDING — awaiting crisis desk release of victim device extract.'}
             </p>
             <div className="login-form__actions">
+              {laptopLive ? (
+                <a
+                  className="btn"
+                  href={EXTERNAL_EVIDENCE.victimLaptop.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  OPEN VICTIM LAPTOP
+                </a>
+              ) : null}
               <button
                 type="button"
-                className="btn"
+                className="btn btn--secondary"
                 onClick={() => void advanceTo('device')}
               >
                 MARK PORTAL CLEARED

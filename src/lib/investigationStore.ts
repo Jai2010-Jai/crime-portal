@@ -34,6 +34,8 @@ export interface ActiveCrisis {
   /** Unique per broadcast so re-triggers always show */
   broadcastId: string
   dismissedBy?: string[]
+  actionUrl?: string
+  actionLabel?: string
 }
 
 export interface GlobalInvestigationState {
@@ -364,6 +366,8 @@ export async function triggerCrisis(crisisId: CrisisId): Promise<ActiveCrisis> {
     triggeredAt: new Date().toISOString(),
     broadcastId: `${def.id}-${Date.now()}`,
     dismissedBy: [],
+    actionUrl: def.actionUrl,
+    actionLabel: def.actionLabel,
   }
   const next: GlobalInvestigationState = {
     ...global,

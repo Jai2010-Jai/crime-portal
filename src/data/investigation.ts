@@ -115,7 +115,20 @@ export interface CrisisDefinition {
   body: string
   unlocksStage: StageId
   unlocksEvidenceTags: string[]
+  /** Optional deep-link shown on the crisis overlay + unlocked modules */
+  actionUrl?: string
+  actionLabel?: string
 }
+
+/** External evidence workstations released by crisis / stage. */
+export const EXTERNAL_EVIDENCE = {
+  victimLaptop: {
+    id: 'victim-laptop',
+    url: 'https://victim-laptop.netlify.app/',
+    label: 'Open victim laptop',
+    crisisId: 'crisis_laptop' as CrisisId,
+  },
+} as const
 
 export const CRISIS_DEFS: CrisisDefinition[] = [
   {
@@ -123,9 +136,11 @@ export const CRISIS_DEFS: CrisisDefinition[] = [
     code: 'CRISIS-01',
     title: 'VICTIM DEVICE RECOVERED',
     headline: 'MFB CRISIS UPDATE',
-    body: "Investigators have recovered Aditya Pokuri's laptop. A forensic extraction has been completed. WhatsApp and call-history modules are now available.",
+    body: "Investigators have recovered Aditya Pokuri's laptop. A forensic extraction has been completed. Open the victim laptop workstation to interrogate WhatsApp and call history.",
     unlocksStage: 'device',
     unlocksEvidenceTags: ['whatsapp', 'cdr', 'device', 'laptop'],
+    actionUrl: EXTERNAL_EVIDENCE.victimLaptop.url,
+    actionLabel: 'OPEN VICTIM LAPTOP',
   },
   {
     id: 'crisis_call',

@@ -2971,3 +2971,15 @@ tr.is-flagged td {
 .admin-cctv-preview audio {
   width: 100%;
 }
+
+
+.crisis-overlay__actions {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.crisis-overlay__actions .btn {
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+}
