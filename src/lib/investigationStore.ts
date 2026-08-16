@@ -11,6 +11,7 @@ import {
   type ModularEvidence,
   type StageId,
 } from '../data/investigation'
+import type { CctvMediaAsset } from './cctvMedia'
 import { TEAM_ROSTER } from '../data/teams'
 import { getDb, isFirebaseConfigured, useDemoAuth } from './firebase'
 
@@ -40,6 +41,8 @@ export interface GlobalInvestigationState {
   globalStageFloor: StageId
   unlockedCctv: string[]
   unlockedEvidenceIds: string[]
+  /** Slot id → uploaded/pasted media */
+  cctvMedia: Record<string, CctvMediaAsset>
   modularEvidence: ModularEvidence[]
   activeCrises: ActiveCrisis[]
   crisisHistory: ActiveCrisis[]
@@ -74,6 +77,7 @@ export function defaultGlobalState(): GlobalInvestigationState {
     globalStageFloor: 'location',
     unlockedCctv: [],
     unlockedEvidenceIds: [],
+    cctvMedia: {},
     modularEvidence: [],
     activeCrises: [],
     crisisHistory: [],
@@ -523,6 +527,26 @@ export async function toggleCctvUnlock(id: string, unlocked: boolean) {
   if (unlocked) set.add(id)
   else set.delete(id)
   await patchGlobal({ unlockedCctv: Array.from(set) })
+}
+
+export async function setCctvMedia(
+  slotId: string,
+  media: CctvMediaAsset | null,
+  unlock = true,
+) {
+  const g = await loadGlobalState()
+  const cctvMedia = { ...(g.cctvMedia ?? {}) }
+  if (media) cctvMedia[slotId] = media
+  else delete cctvMedia[slotId]
+
+  const unlocked = new Set(g.unlockedCctv)
+  if (media && unlock) unlocked.add(slotId)
+  if (!media) unlocked.delete(slotId)
+
+  await patchGlobal({
+    cctvMedia,
+    unlockedCctv: Array.from(unlocked),
+  })
 }
 
 export async function toggleEvidenceUnlock(id: string, unlocked: boolean) {

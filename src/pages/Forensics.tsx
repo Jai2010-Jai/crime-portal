@@ -1,15 +1,23 @@
 import { CASE, FORENSICS } from '../data/case'
-import { CCTV_SLOTS } from '../data/investigation'
+import { CCTV_SLOTS, hasReachedStage } from '../data/investigation'
 import { useInvestigation } from '../context/InvestigationContext'
-import { hasReachedStage } from '../data/investigation'
 
 export function Forensics() {
-  const { isCctvUnlocked, effectiveStage, hasCrisis, advanceTo, team } =
-    useInvestigation()
+  const {
+    isCctvUnlocked,
+    effectiveStage,
+    hasCrisis,
+    advanceTo,
+    team,
+    global,
+  } = useInvestigation()
   const cctvReady =
     hasReachedStage(effectiveStage, 'cctv') ||
     team.decryptedFiles.includes('MFB_FINAL_ARCHIVE') ||
-    hasCrisis('crisis_call')
+    hasCrisis('crisis_call') ||
+    Object.keys(global.cctvMedia ?? {}).length > 0
+
+  const media = global.cctvMedia ?? {}
 
   return (
     <div className="page">
@@ -60,7 +68,7 @@ export function Forensics() {
       </section>
 
       <section className="win" style={{ marginTop: 16 }}>
-        <div className="win__title">CCTV evidence slots</div>
+        <div className="win__title">CCTV evidence archive</div>
         <div className="win__body">
           {!cctvReady ? (
             <pre className="search-result__sub">
@@ -68,37 +76,45 @@ export function Forensics() {
               CCTV archive not yet released for this investigation stage.
             </pre>
           ) : (
-            <table className="grid">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Subject</th>
-                  <th>Title</th>
-                  <th>Timestamp</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CCTV_SLOTS.map((slot) => {
-                  const open = isCctvUnlocked(slot.id)
-                  return (
-                    <tr key={slot.id} className={open ? '' : 'is-locked'}>
-                      <td className="mono">{slot.id}</td>
-                      <td>{slot.subject}</td>
-                      <td>{slot.title}</td>
-                      <td className="mono">{slot.timestamp ?? '—'}</td>
-                      <td>
-                        {open ? (
-                          <span className="tag tag--ok">AVAILABLE</span>
-                        ) : (
-                          <span className="tag">LOCKED</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <div className="cctv-gallery">
+              {CCTV_SLOTS.map((slot) => {
+                const open = isCctvUnlocked(slot.id)
+                const asset = media[slot.id]
+                return (
+                  <article
+                    key={slot.id}
+                    className={`cctv-card${open ? '' : ' is-locked'}`}
+                  >
+                    <header>
+                      <p className="mono">{slot.id}</p>
+                      <h3>{slot.title}</h3>
+                      <p className="hint">
+                        {slot.subject}
+                        {slot.timestamp ? ` · ${slot.timestamp}` : ''}
+                      </p>
+                    </header>
+                    {!open ? (
+                      <p className="tag">LOCKED</p>
+                    ) : asset ? (
+                      <>
+                        <video
+                          src={asset.url}
+                          controls
+                          preload="metadata"
+                          playsInline
+                        />
+                        <p className="mono hint">{asset.fileName}</p>
+                      </>
+                    ) : (
+                      <p className="hint">
+                        Slot unlocked — media pending ingest from command
+                        console.
+                      </p>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
           )}
           <div className="login-form__actions" style={{ marginTop: 12 }}>
             <button
@@ -109,10 +125,6 @@ export function Forensics() {
               Mark CCTV desk reviewed
             </button>
           </div>
-          <p className="hint">
-            Footage files can be unlocked individually from the Admin console
-            without code changes. Riverside timestamps remain fixed (19:15–19:35).
-          </p>
         </div>
       </section>
 
