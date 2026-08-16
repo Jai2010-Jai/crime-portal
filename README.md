@@ -1,32 +1,32 @@
-# React + TypeScript + Vite
+# Digital Doomsday — Meta Forensics Bureau
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Fictional progressive investigation portal for the Aditya Pokuri case.
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Demo auth (no Firebase): set `VITE_USE_DEMO_AUTH=true` in `.env`. Team password: see `src/data/teams.ts`.
+
+## Admin
+
+Open `/admin` — password from `VITE_ADMIN_PASSWORD` (default `MFB-COMMAND`).
+
+The admin console contains the **full answer key and investigation flow**, crisis triggers, evidence/CCTV unlocks, modular evidence ingest, and per-team controls.
+
+Participant UI intentionally does **not** show answer examples in search placeholders.
+
+## Architecture
+
+| Path | Role |
+| --- | --- |
+| `src/data/investigation.ts` | Stages, search records, `ADMIN_ANSWER_KEY` |
+| `src/lib/investigationEngine.ts` | Progression-aware search + decrypt + report scoring |
+| `src/lib/investigationStore.ts` | Firestore or localStorage sync |
+| `src/pages/Admin.tsx` | Command console + answer key |
+| `src/pages/SearchTerminal.tsx` | Participant query desk (no spoilers) |
+
+CCTV media can be added later; slots unlock from the final archive or Admin CCTV controls.

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { CASE, EVIDENCE, type EvidenceItem, type EvidenceType } from '../data/case'
+import { useInvestigation } from '../context/InvestigationContext'
 
 const TYPE_LABEL: Record<EvidenceType, string> = {
   cctv: 'CCTV',
@@ -80,6 +81,16 @@ function EvidenceDetail({
 
 export function Evidence() {
   const [selected, setSelected] = useState<EvidenceItem | null>(null)
+  const { isEvidenceUnlocked, global } = useInvestigation()
+
+  const rows = useMemo(
+    () =>
+      EVIDENCE.map((item) => {
+        const unlocked = isEvidenceUnlocked(item.id, item.tags)
+        return { item, unlocked }
+      }),
+    [isEvidenceUnlocked],
+  )
 
   return (
     <div className="page">
@@ -91,8 +102,8 @@ export function Evidence() {
           </p>
         </div>
         <div className="page__head-meta">
-          {EVIDENCE.length} records ·{' '}
-          {EVIDENCE.filter((e) => e.encrypted).length} encrypted (key pending)
+          {rows.filter((r) => r.unlocked).length}/{EVIDENCE.length} accessible ·{' '}
+          {global.modularEvidence.length} modular
         </div>
       </div>
 
@@ -112,8 +123,8 @@ export function Evidence() {
                 </tr>
               </thead>
               <tbody>
-                {EVIDENCE.map((item) => {
-                  const locked = !item.unlocked
+                {rows.map(({ item, unlocked }) => {
+                  const locked = !unlocked
                   return (
                     <tr
                       key={item.id}
@@ -128,7 +139,7 @@ export function Evidence() {
                       <td className="mono truncate">{item.filename}</td>
                       <td className="mono">{item.custody}</td>
                       <td>
-                        {item.encrypted ? (
+                        {item.encrypted && locked ? (
                           <span className="tag tag--warn">ENCRYPTED</span>
                         ) : locked ? (
                           <span className="tag">LOCKED</span>
@@ -143,8 +154,8 @@ export function Evidence() {
             </table>
           </div>
           <div className="win__footer">
-            Double-click disabled. Select OPEN rows to view. Encrypted items
-            await key issuance from event control.
+            Evidence unlocks with investigation progress and crisis releases.
+            Locked rows cannot be opened early.
           </div>
         </section>
 
@@ -152,6 +163,24 @@ export function Evidence() {
           <EvidenceDetail item={selected} onClose={() => setSelected(null)} />
         ) : null}
       </div>
+
+      {global.modularEvidence.filter((m) => m.visible).length > 0 ? (
+        <section className="win" style={{ marginTop: 16 }}>
+          <div className="win__title">Modular evidence (command ingest)</div>
+          <div className="win__body">
+            <ul className="notes">
+              {global.modularEvidence
+                .filter((m) => m.visible)
+                .map((m) => (
+                  <li key={m.id}>
+                    <strong>{m.title}</strong> — {m.description}
+                    {m.locked ? ' [LOCKED]' : ''}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }

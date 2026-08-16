@@ -8,6 +8,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Live investigation + crisis bus — open for the event so admin console
+    // (password-gated in-app, not Firebase auth) can broadcast to all units.
+    match /investigation/{docId} {
+      allow read, write: if true;
+    }
+
+    match /investigationTeams/{teamId} {
+      allow read, write: if true;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

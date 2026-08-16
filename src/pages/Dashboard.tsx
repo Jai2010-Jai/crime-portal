@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CASE, EVIDENCE, SUSPECTS, TIMELINE, VICTIM } from '../data/case'
+import { STAGE_META } from '../data/investigation'
+import { useInvestigation } from '../context/InvestigationContext'
 
 const TASKS_INIT = [
-  { id: 't1', label: 'Review Suite 408 access log (Exhibit H)', done: true },
-  { id: 't2', label: 'Ingest POI WhatsApp corpus', done: true },
-  { id: 't3', label: 'Identify 19:35 unknown hotel entrant', done: false },
-  { id: 't4', label: 'Verify Teesha / Monish / Agrim alibis', done: false },
-  { id: 't5', label: 'Decrypt Project Aegis brief (EV-ENC-01)', done: false },
+  { id: 't1', label: 'Identify the location shown in Evidence 001', done: false },
+  { id: 't2', label: 'Survey 360° surroundings of the verified site', done: false },
+  { id: 't3', label: 'Trace Project Aegis financial references', done: false },
+  { id: 't4', label: 'Identify 19:35 unknown hotel entrant', done: false },
+  { id: 't5', label: 'File final case reconstruction', done: false },
 ]
 
 const NOTES = [
@@ -64,8 +66,18 @@ export function Dashboard() {
   const [tasks, setTasks] = useState(TASKS_INIT)
   const [note, setNote] = useState('')
   const [expandedPoi, setExpandedPoi] = useState<string | null>(null)
+  const { effectiveStage, isEvidenceUnlocked, team, casePaused } =
+    useInvestigation()
+  const stageMeta = STAGE_META[effectiveStage]
   const board = EVIDENCE.slice(0, 10)
-  const recovered = CASE.evidenceRecovered
+  const openCount = useMemo(
+    () => EVIDENCE.filter((e) => isEvidenceUnlocked(e.id, e.tags)).length,
+    [isEvidenceUnlocked],
+  )
+  const recovered = Math.min(
+    100,
+    Math.round((openCount / Math.max(EVIDENCE.length, 1)) * 100),
+  )
 
   return (
     <div className="dash">
@@ -75,15 +87,25 @@ export function Dashboard() {
           <h1>{CASE.codename}</h1>
           <div className="dash-hero__meta">
             <span>
-              Case Status: <strong>{CASE.status}</strong>
+              Case Status:{' '}
+              <strong>{casePaused ? 'PAUSED' : CASE.status}</strong>
             </span>
             <span>
-              Clearance Level: <strong>{CASE.clearance}</strong>
+              Stage:{' '}
+              <strong>
+                {stageMeta.index}/13 · {stageMeta.label}
+              </strong>
             </span>
             <span>
-              Truth Score: <strong>{CASE.truthScore}%</strong>
+              Queries: <strong>{team.searchCount}</strong>
             </span>
           </div>
+          <p className="dash-objective">
+            <strong>OBJECTIVE:</strong> {stageMeta.objective}
+          </p>
+          <Link className="btn" to="/search" style={{ marginTop: 12 }}>
+            OPEN SEARCH TERMINAL
+          </Link>
         </div>
         <div className="dash-hero__side">
           <Fingerprint />
@@ -127,7 +149,7 @@ export function Dashboard() {
           </header>
           <div className="ev-board">
             {board.map((ev, i) => {
-              const locked = !ev.unlocked || ev.encrypted
+              const locked = !isEvidenceUnlocked(ev.id, ev.tags)
               return (
                 <article
                   key={ev.id}

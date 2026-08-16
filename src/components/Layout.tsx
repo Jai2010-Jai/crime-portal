@@ -1,24 +1,28 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { CASE } from '../data/case'
+import { STAGE_META } from '../data/investigation'
 import { useAuth } from '../context/AuthContext'
+import { useInvestigation } from '../context/InvestigationContext'
 
 const TOP_LINKS = [
   { to: '/', label: 'Dashboard', end: true },
+  { to: '/search', label: 'Search Terminal' },
   { to: '/evidence', label: 'Evidence' },
   { to: '/suspects', label: 'Persons of Interest' },
-  { to: '/forensics', label: 'Database' },
-  { to: '/submit', label: 'Submit Findings' },
+  { to: '/submit', label: 'Case Report' },
 ] as const
 
 const SIDE_LINKS = [
   { to: '/', label: 'Dashboard', end: true },
+  { to: '/search', label: 'Search Terminal' },
+  { to: '/portal', label: 'Secure Portal' },
   { to: '/evidence', label: 'Evidence' },
   { to: '/suspects', label: 'Persons of Interest' },
-  { to: '/forensics', label: 'Relationship Map' },
+  { to: '/forensics', label: 'CCTV / Forensics' },
   { to: '/timeline', label: 'Case Timeline' },
-  { to: '/crisis', label: 'Investigation Notes' },
+  { to: '/crisis', label: 'Crisis Feed' },
   { to: '/communications', label: 'Communications' },
-  { to: '/submit', label: 'Briefing' },
+  { to: '/submit', label: 'Case Report' },
 ] as const
 
 function Seal({ className }: { className?: string }) {
@@ -43,8 +47,10 @@ function Seal({ className }: { className?: string }) {
 
 export function Layout() {
   const { team, logout } = useAuth()
+  const { effectiveStage, casePaused } = useInvestigation()
   const unitName = team?.name ?? CASE.unitName
   const unitId = team?.id?.toUpperCase() ?? CASE.unitId
+  const stageMeta = STAGE_META[effectiveStage]
 
   return (
     <div className="mfb-shell">
@@ -113,6 +119,13 @@ export function Layout() {
               <div>
                 <dt>Clearance</dt>
                 <dd>{CASE.clearance}</dd>
+              </div>
+              <div>
+                <dt>Stage</dt>
+                <dd>
+                  {stageMeta.index}/13 · {stageMeta.label}
+                  {casePaused ? ' · PAUSED' : ''}
+                </dd>
               </div>
             </dl>
             <NavLink to="/welcome" className="mfb-btn mfb-btn--ghost">

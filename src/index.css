@@ -2318,3 +2318,252 @@ img {
     gap: 0.75rem;
   }
 }
+
+/* —— Progressive investigation / search / admin / crisis —— */
+
+.dash-objective {
+  margin: 0.85rem 0 0;
+  max-width: 36rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: rgba(230, 220, 200, 0.88);
+}
+
+.search-objective {
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.search-objective__label {
+  margin: 0 0 0.35rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: #c5a073;
+}
+
+.search-objective h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.search-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.search-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.search-form input {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 1rem;
+  padding: 0.75rem 0.9rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(197, 160, 115, 0.35);
+  color: #f2ebe0;
+}
+
+.search-result--denied .search-result__title,
+.search-result--empty .search-result__title {
+  color: #e2a090;
+}
+
+.search-result__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.35rem;
+  letter-spacing: 0.04em;
+}
+
+.search-result__sub {
+  margin: 0 0 1rem;
+  white-space: pre-wrap;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: rgba(230, 220, 200, 0.85);
+}
+
+.tx-block,
+.identity-block,
+.decrypt-form,
+.qr-cta,
+.search-modular {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(197, 160, 115, 0.22);
+}
+
+.decrypt-form {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 28rem;
+}
+
+.decrypt-form input {
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 0.65rem 0.8rem;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(197, 160, 115, 0.35);
+  color: #f2ebe0;
+}
+
+.identity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.identity-list li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  background: rgba(0, 0, 0, 0.22);
+  border-left: 2px solid rgba(197, 160, 115, 0.45);
+}
+
+.identity-list span {
+  font-size: 0.85rem;
+  color: rgba(230, 220, 200, 0.75);
+}
+
+tr.is-flagged td {
+  background: rgba(197, 160, 115, 0.12);
+}
+
+.crisis-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(4, 2, 2, 0.94);
+  animation: crisis-in 0.25s ease;
+}
+
+.crisis-overlay__flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, rgba(196, 60, 40, 0.35), transparent 55%);
+  animation: crisis-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes crisis-in {
+  from { opacity: 0; transform: scale(1.02); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes crisis-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.crisis-overlay__panel {
+  position: relative;
+  width: min(640px, 100%);
+  padding: 2.2rem 1.9rem 1.9rem;
+  border: 1px solid #c45c4a;
+  background:
+    linear-gradient(180deg, rgba(90, 16, 10, 0.72), rgba(10, 6, 5, 0.97));
+  box-shadow: 0 0 0 1px rgba(196, 92, 74, 0.4), 0 28px 70px rgba(0, 0, 0, 0.65);
+  text-align: left;
+}
+
+.crisis-overlay__bang {
+  position: absolute;
+  top: -1.6rem;
+  right: 1.2rem;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  font-weight: 800;
+  color: #1a0907;
+  background: #e85a45;
+  border: 2px solid #ffb3a6;
+  box-shadow: 0 0 24px rgba(232, 90, 69, 0.55);
+  animation: crisis-bang 0.7s ease infinite alternate;
+}
+
+@keyframes crisis-bang {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+.crisis-overlay__code {
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.16em;
+  color: #e2a090;
+  font-size: 0.75rem;
+}
+
+.crisis-overlay__headline {
+  margin: 0.35rem 0 0.75rem;
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.14em;
+  color: #f0c4b8;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.crisis-overlay__panel h2 {
+  margin: 0 0 0.85rem;
+  font-size: 1.55rem;
+  color: #f7efe4;
+}
+
+.crisis-overlay__body {
+  margin: 0 0 1.4rem;
+  line-height: 1.55;
+  color: rgba(242, 235, 224, 0.92);
+  white-space: pre-wrap;
+}
+
+.crisis-overlay__ack {
+  width: 100%;
+}
+
+.admin-page .admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.admin-inline {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+  margin-top: 0.75rem;
+}
+
+.admin-team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.admin-team-actions select {
+  max-width: 10rem;
+}
+
+.portal-granted h2 {
+  margin: 0.5rem 0 1rem;
+}
+
+@media (max-width: 720px) {
+  .search-form {
+    grid-template-columns: 1fr;
+  }
+}
