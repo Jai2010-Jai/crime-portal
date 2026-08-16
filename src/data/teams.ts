@@ -224,6 +224,17 @@ export const TEAM_ROSTER: TeamProfile[] = [
       { realName: "Deepjoy Saha", agentName: "Agent SAHA", photo: "/teams/team-prism/member-4.svg" },
     ],
   },
+  {
+    id: "team-test",
+    name: "TEAM-TEST",
+    slug: "team-test",
+    members: [
+      { realName: "Test Agent One", agentName: "Agent TEST-1", photo: "/teams/team-prism/member-1.svg" },
+      { realName: "Test Agent Two", agentName: "Agent TEST-2", photo: "/teams/team-prism/member-2.svg" },
+      { realName: "Test Agent Three", agentName: "Agent TEST-3", photo: "/teams/team-prism/member-3.svg" },
+      { realName: "Test Agent Four", agentName: "Agent TEST-4", photo: "/teams/team-prism/member-4.svg" },
+    ],
+  },
 ]
 
 export function findTeamByName(teamName: string): TeamProfile | undefined {
@@ -237,3 +248,14 @@ export function findTeamBySlug(slug: string): TeamProfile | undefined {
 
 /** Demo password for local UI work only (VITE_USE_DEMO_AUTH=true). */
 export const DEMO_PASSWORD = 'TRACE-2026'
+
+/** Fake test unit — works on production without Firebase seed. */
+export const TEST_TEAM_NAME = 'TEAM-TEST'
+export const TEST_PASSWORD = 'TEST-2026'
+
+export function isTestAccount(teamName: string, password: string): boolean {
+  return (
+    teamName.trim().toUpperCase() === TEST_TEAM_NAME &&
+    password.trim().toUpperCase() === TEST_PASSWORD
+  )
+}

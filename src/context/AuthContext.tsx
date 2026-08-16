@@ -17,6 +17,7 @@ import {
   DEMO_PASSWORD,
   findTeamByName,
   findTeamBySlug,
+  isTestAccount,
   type TeamProfile,
 } from '../data/teams'
 import {
@@ -169,6 +170,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const trimmed = teamName.trim()
       const local = findTeamByName(trimmed)
       const slug = local?.slug ?? slugifyTeamName(trimmed)
+
+      // Fake test unit — always allowed (no Firebase account required)
+      if (isTestAccount(trimmed, password) && local) {
+        await new Promise((r) => setTimeout(r, 400))
+        const profile = await loadTeamProfile(slug, local.name)
+        sessionStorage.setItem(SESSION_KEY, slug)
+        setTeam(profile)
+        setAuthenticated(true)
+        return true
+      }
 
       if (useDemoAuth || !isFirebaseConfigured()) {
         await new Promise((r) => setTimeout(r, 900))
