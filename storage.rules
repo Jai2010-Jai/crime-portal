@@ -1,9 +1,13 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Event CCTV / media ingest — open read so all units can stream footage.
+    // Event media ingest — open read so all units can stream/view assets.
     // Writes used by the in-app admin console (password-gated in UI).
     match /cctv/{allPaths=**} {
+      allow read, write: if true;
+    }
+
+    match /evidence/{allPaths=**} {
       allow read, write: if true;
     }
 

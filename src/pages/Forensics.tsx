@@ -152,14 +152,60 @@ export function Forensics() {
                 </tr>
               </tbody>
             </table>
-            <audio controls style={{ width: '100%', marginTop: 12 }}>
-              <track kind="captions" />
-            </audio>
+            {global.evidenceMedia?.['AUD-SUS-01'] ? (
+              <audio
+                controls
+                style={{ width: '100%', marginTop: 12 }}
+                src={global.evidenceMedia['AUD-SUS-01'].url}
+                preload="metadata"
+              >
+                <track kind="captions" />
+              </audio>
+            ) : (
+              <p className="hint" style={{ marginTop: 12 }}>
+                Audio file pending ingest from command console.
+              </p>
+            )}
             <p className="hint">
-              Audio file pending ingest. Call references Project Aegis themes and
-              may embed a later searchable fragment — it does not directly name a
-              POI. Cross-check against other recovered tokens when available.
+              Call references Project Aegis themes and may embed a later
+              searchable fragment — it does not directly name a POI.
             </p>
+          </div>
+        </section>
+      ) : null}
+
+      {hasCrisis('crisis_laptop') &&
+      (global.evidenceMedia?.['WA-EXPORT'] ||
+        global.evidenceMedia?.['CDR-EXPORT']) ? (
+        <section className="win" style={{ marginTop: 16 }}>
+          <div className="win__title">DEVICE EXTRACT ATTACHMENTS</div>
+          <div className="win__body">
+            {global.evidenceMedia?.['WA-EXPORT'] ? (
+              <div style={{ marginBottom: 12 }}>
+                <div className="block-label">WhatsApp / chat export</div>
+                <a
+                  className="btn btn--secondary"
+                  href={global.evidenceMedia['WA-EXPORT'].url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open WA export
+                </a>
+              </div>
+            ) : null}
+            {global.evidenceMedia?.['CDR-EXPORT'] ? (
+              <div>
+                <div className="block-label">Call log / CDR export</div>
+                <a
+                  className="btn btn--secondary"
+                  href={global.evidenceMedia['CDR-EXPORT'].url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open CDR export
+                </a>
+              </div>
+            ) : null}
           </div>
         </section>
       ) : null}

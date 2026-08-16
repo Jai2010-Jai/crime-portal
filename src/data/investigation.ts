@@ -247,6 +247,108 @@ export const IDENTITY_RECORDS = [
   },
 ] as const
 
+export type EvidenceMediaKind =
+  | 'identity'
+  | 'audio'
+  | 'image'
+  | 'document'
+  | 'archive'
+
+export interface EvidenceMediaSlot {
+  id: string
+  title: string
+  kind: EvidenceMediaKind
+  description: string
+  accept: string
+  /** Optional link to identity record / evidence id */
+  linkedId?: string
+}
+
+/** Admin-uploadable case media (non-CCTV). */
+export const EVIDENCE_MEDIA_SLOTS: EvidenceMediaSlot[] = [
+  {
+    id: 'ID-AX-1742',
+    title: 'Identity card — Record A (AX-1742)',
+    kind: 'identity',
+    description: 'Fictional Aadhaar-style card image for identity extraction Record A.',
+    accept: 'image/*,.pdf',
+    linkedId: 'AX-1742',
+  },
+  {
+    id: 'ID-AX-4087',
+    title: 'Identity card — Record B (AX-4087)',
+    kind: 'identity',
+    description: 'Fictional Aadhaar-style card image for Record B.',
+    accept: 'image/*,.pdf',
+    linkedId: 'AX-4087',
+  },
+  {
+    id: 'ID-AX-7319',
+    title: 'Identity card — Record C (AX-7319)',
+    kind: 'identity',
+    description: 'Fictional Aadhaar-style card image for Record C (archive token path).',
+    accept: 'image/*,.pdf',
+    linkedId: 'AX-7319',
+  },
+  {
+    id: 'ID-AX-2214',
+    title: 'Identity card — Record D (AX-2214)',
+    kind: 'identity',
+    description: 'Fictional Aadhaar-style card image for Record D (finance POI link).',
+    accept: 'image/*,.pdf',
+    linkedId: 'AX-2214',
+  },
+  {
+    id: 'AUD-SUS-01',
+    title: 'Suspicious call recording',
+    kind: 'audio',
+    description: 'Crisis-2 forensic audio (MP3/WAV). Plays on Forensics desk after call crisis.',
+    accept: 'audio/*,.mp3,.wav,.m4a',
+  },
+  {
+    id: 'EV-PHOTO-001',
+    title: 'Evidence 001 — location photograph',
+    kind: 'image',
+    description: 'Physical dossier location photo used for the opening geolocation objective.',
+    accept: 'image/*',
+  },
+  {
+    id: 'QR-POKURI-17',
+    title: 'QR authentication asset',
+    kind: 'image',
+    description: 'Optional QR graphic / scan target image for the secure portal stage.',
+    accept: 'image/*',
+  },
+  {
+    id: 'WA-EXPORT',
+    title: 'WhatsApp / chat export',
+    kind: 'document',
+    description: 'Optional chat export image/PDF/ZIP shown after laptop crisis.',
+    accept: 'image/*,.pdf,.zip,.txt',
+  },
+  {
+    id: 'CDR-EXPORT',
+    title: 'Call log / CDR export',
+    kind: 'document',
+    description: 'Optional call-history export for the laptop extract module.',
+    accept: 'image/*,.pdf,.csv,.txt',
+  },
+  {
+    id: 'AEGIS-ENC-FILE',
+    title: 'Encrypted financial container visual',
+    kind: 'archive',
+    description: 'Optional .enc/.png visual for AEGIS_FIN_408 packaging.',
+    accept: 'image/*,.enc,.bin,.zip',
+  },
+  {
+    id: 'FINAL-ARCHIVE-FILE',
+    title: 'Final archive packet',
+    kind: 'archive',
+    description: 'Optional attachment revealed with MFB_FINAL_ARCHIVE unlock.',
+    accept: 'image/*,.pdf,.zip,.enc',
+  },
+]
+
 /** Keys required to open MFB_FINAL_ARCHIVE.enc */
 export const FINAL_ARCHIVE_KEYS = [
   'AEGIS-408',

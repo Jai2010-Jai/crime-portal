@@ -2955,3 +2955,19 @@ tr.is-flagged td {
     grid-template-columns: 1fr;
   }
 }
+
+.admin-media-img,
+.identity-card-img {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  max-height: 240px;
+  object-fit: contain;
+  margin-top: 0.55rem;
+  border: 1px solid rgba(197, 160, 115, 0.28);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.admin-cctv-preview audio {
+  width: 100%;
+}

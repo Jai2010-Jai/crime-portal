@@ -1,7 +1,7 @@
 import { getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage'
 import { getFirebaseStorage, isFirebaseConfigured, useDemoAuth } from './firebase'
 
-export interface CctvMediaAsset {
+export interface MediaAsset {
   url: string
   fileName: string
   uploadedAt: string
@@ -9,16 +9,19 @@ export interface CctvMediaAsset {
   source: 'upload' | 'url'
 }
 
+/** @deprecated alias — prefer MediaAsset */
+export type CctvMediaAsset = MediaAsset
+
 function canUseStorage(): boolean {
   return isFirebaseConfigured() && !useDemoAuth
 }
 
-/** Upload a CCTV/video file to Firebase Storage and return a public download URL. */
-export async function uploadCctvFile(
+export async function uploadEvidenceFile(
+  folder: string,
   slotId: string,
   file: File,
   onProgress?: (pct: number) => void,
-): Promise<CctvMediaAsset> {
+): Promise<MediaAsset> {
   if (!canUseStorage()) {
     throw new Error(
       'Firebase Storage is not available. Paste a hosted media URL instead.',
@@ -26,10 +29,10 @@ export async function uploadCctvFile(
   }
 
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-  const path = `cctv/${slotId}/${Date.now()}-${safeName}`
+  const path = `${folder}/${slotId}/${Date.now()}-${safeName}`
   const storageRef = ref(getFirebaseStorage(), path)
   const task = uploadBytesResumable(storageRef, file, {
-    contentType: file.type || 'video/mp4',
+    contentType: file.type || 'application/octet-stream',
   })
 
   await new Promise<void>((resolve, reject) => {
@@ -49,12 +52,21 @@ export async function uploadCctvFile(
     url,
     fileName: file.name,
     uploadedAt: new Date().toISOString(),
-    contentType: file.type || 'video/mp4',
+    contentType: file.type || 'application/octet-stream',
     source: 'upload',
   }
 }
 
-export function mediaFromUrl(url: string, fileName?: string): CctvMediaAsset {
+/** Upload a CCTV/video file to Firebase Storage and return a public download URL. */
+export async function uploadCctvFile(
+  slotId: string,
+  file: File,
+  onProgress?: (pct: number) => void,
+): Promise<MediaAsset> {
+  return uploadEvidenceFile('cctv', slotId, file, onProgress)
+}
+
+export function mediaFromUrl(url: string, fileName?: string): MediaAsset {
   return {
     url: url.trim(),
     fileName: fileName?.trim() || url.split('/').pop() || 'remote-media',

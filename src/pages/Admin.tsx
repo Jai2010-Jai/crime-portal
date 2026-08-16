@@ -3,13 +3,18 @@ import {
   ADMIN_ANSWER_KEY,
   CRISIS_DEFS,
   CCTV_SLOTS,
+  EVIDENCE_MEDIA_SLOTS,
   STAGE_META,
   STAGE_ORDER,
   type CrisisId,
   type ModularEvidence,
   type StageId,
 } from '../data/investigation'
-import { mediaFromUrl, uploadCctvFile } from '../lib/cctvMedia'
+import {
+  mediaFromUrl,
+  uploadCctvFile,
+  uploadEvidenceFile,
+} from '../lib/cctvMedia'
 import {
   checkAdminPassword,
   forceTeamStage,
@@ -21,6 +26,7 @@ import {
   setAdminAuthed,
   setCaseStatus,
   setCctvMedia,
+  setEvidenceMedia,
   setGlobalStageFloor,
   subscribeGlobal,
   toggleCctvUnlock,
@@ -38,6 +44,7 @@ type AdminTab =
   | 'overview'
   | 'crisis'
   | 'cctv'
+  | 'media'
   | 'evidence'
   | 'teams'
   | 'answers'
@@ -53,6 +60,9 @@ export function Admin() {
   const [uploadPct, setUploadPct] = useState(0)
   const [uploadMsg, setUploadMsg] = useState<string | null>(null)
   const [urlDrafts, setUrlDrafts] = useState<Record<string, string>>({})
+  const [evidenceUrlDrafts, setEvidenceUrlDrafts] = useState<
+    Record<string, string>
+  >({})
   const [global, setGlobal] = useState<GlobalInvestigationState>(
     defaultGlobalState(),
   )
@@ -136,6 +146,51 @@ export function Admin() {
     }
   }
 
+  async function handleEvidenceFile(slotId: string, file: File | null) {
+    if (!file) return
+    setUploadBusy(slotId)
+    setUploadPct(0)
+    setUploadMsg(null)
+    try {
+      const media = await uploadEvidenceFile(
+        'evidence',
+        slotId,
+        file,
+        setUploadPct,
+      )
+      await setEvidenceMedia(slotId, media)
+      setUploadMsg(`Uploaded ${file.name} → ${slotId}`)
+    } catch (err) {
+      setUploadMsg(
+        err instanceof Error
+          ? `${err.message} — paste a hosted URL below instead.`
+          : 'Upload failed — paste a hosted URL instead.',
+      )
+    } finally {
+      setUploadBusy(null)
+      setUploadPct(0)
+    }
+  }
+
+  async function handleEvidenceUrl(slotId: string) {
+    const url = (evidenceUrlDrafts[slotId] ?? '').trim()
+    if (!url) {
+      setUploadMsg('Paste a media URL first.')
+      return
+    }
+    setUploadBusy(slotId)
+    setUploadMsg(null)
+    try {
+      await setEvidenceMedia(slotId, mediaFromUrl(url))
+      setEvidenceUrlDrafts((d) => ({ ...d, [slotId]: '' }))
+      setUploadMsg(`Linked media URL → ${slotId}`)
+    } catch (err) {
+      setUploadMsg(err instanceof Error ? err.message : 'Failed to save URL')
+    } finally {
+      setUploadBusy(null)
+    }
+  }
+
   if (!authed) {
     return (
       <div className="admin-shell admin-shell--auth">
@@ -170,12 +225,14 @@ export function Admin() {
     { id: 'overview', label: 'Overview' },
     { id: 'crisis', label: 'Crisis' },
     { id: 'cctv', label: 'CCTV Upload' },
+    { id: 'media', label: 'IDs / Audio / Files' },
     { id: 'evidence', label: 'Evidence' },
     { id: 'teams', label: 'Teams' },
     { id: 'answers', label: 'Answer Key' },
   ]
 
   const media = global.cctvMedia ?? {}
+  const evidenceMedia = global.evidenceMedia ?? {}
 
   return (
     <div className="admin-shell">
@@ -280,8 +337,8 @@ export function Admin() {
                   <strong>{Object.keys(media).length}</strong>
                 </article>
                 <article>
-                  <span>Crisis history</span>
-                  <strong>{global.crisisHistory.length}</strong>
+                  <span>ID / audio / files</span>
+                  <strong>{Object.keys(evidenceMedia).length}</strong>
                 </article>
               </div>
             </div>
@@ -525,6 +582,132 @@ export function Admin() {
                               className="btn"
                               disabled={uploadBusy !== null}
                               onClick={() => void handleCctvUrl(slot.id)}
+                            >
+                              Save URL
+                            </button>
+                          </div>
+                        </label>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {tab === 'media' ? (
+          <section className="admin-card">
+            <header className="admin-card__head">
+              <h2>Identity cards · call audio · case files</h2>
+              <p>
+                Upload Aadhaar-style ID images, the suspicious call MP3, dossier
+                photos, WhatsApp/CDR exports, and other packets. Paste a URL if
+                file upload is unavailable.
+              </p>
+            </header>
+            <div className="admin-card__body">
+              {uploadMsg ? <p className="admin-flash">{uploadMsg}</p> : null}
+              {uploadBusy ? (
+                <p className="admin-muted">
+                  Working on {uploadBusy}
+                  {uploadPct > 0 ? ` · ${uploadPct}%` : ''}…
+                </p>
+              ) : null}
+
+              <div className="admin-cctv-list">
+                {EVIDENCE_MEDIA_SLOTS.map((slot) => {
+                  const asset = evidenceMedia[slot.id]
+                  const isAudio = slot.kind === 'audio'
+                  const isImage =
+                    slot.kind === 'identity' || slot.kind === 'image'
+                  return (
+                    <article key={slot.id} className="admin-cctv-card">
+                      <div className="admin-cctv-card__top">
+                        <div>
+                          <p className="mono">{slot.id}</p>
+                          <h3>{slot.title}</h3>
+                          <p className="admin-muted">{slot.description}</p>
+                        </div>
+                        <span className="tag">{slot.kind.toUpperCase()}</span>
+                      </div>
+
+                      {asset ? (
+                        <div className="admin-cctv-preview">
+                          {isAudio ? (
+                            <audio src={asset.url} controls preload="metadata" />
+                          ) : isImage ? (
+                            <img
+                              src={asset.url}
+                              alt={slot.title}
+                              className="admin-media-img"
+                            />
+                          ) : (
+                            <p className="admin-muted mono">{asset.url}</p>
+                          )}
+                          <p className="admin-muted mono">
+                            {asset.fileName} · {asset.source} ·{' '}
+                            {asset.uploadedAt}
+                          </p>
+                          <div className="admin-btn-row">
+                            <a
+                              className="btn btn--secondary"
+                              href={asset.url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Open file
+                            </a>
+                            <button
+                              type="button"
+                              className="btn btn--secondary"
+                              onClick={() =>
+                                void setEvidenceMedia(slot.id, null).then(() =>
+                                  setUploadMsg(`Cleared ${slot.id}`),
+                                )
+                              }
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="admin-muted">No file linked yet.</p>
+                      )}
+
+                      <div className="admin-cctv-ingest">
+                        <label className="admin-field">
+                          <span>Upload file</span>
+                          <input
+                            type="file"
+                            accept={slot.accept}
+                            disabled={uploadBusy !== null}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] ?? null
+                              e.target.value = ''
+                              void handleEvidenceFile(slot.id, file)
+                            }}
+                          />
+                        </label>
+                        <label className="admin-field">
+                          <span>Or paste media URL</span>
+                          <div className="admin-url-row">
+                            <input
+                              value={evidenceUrlDrafts[slot.id] ?? ''}
+                              onChange={(e) =>
+                                setEvidenceUrlDrafts((d) => ({
+                                  ...d,
+                                  [slot.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="https://…"
+                              disabled={uploadBusy !== null}
+                            />
+                            <button
+                              type="button"
+                              className="btn"
+                              disabled={uploadBusy !== null}
+                              onClick={() => void handleEvidenceUrl(slot.id)}
                             >
                               Save URL
                             </button>

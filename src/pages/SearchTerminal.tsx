@@ -55,6 +55,7 @@ export function SearchTerminal() {
     team,
     casePaused,
     isCctvUnlocked,
+    global,
   } = useInvestigation()
   const [query, setQuery] = useState('')
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null)
@@ -318,14 +319,24 @@ export function SearchTerminal() {
               <div className="identity-block">
                 <div className="block-label">MFB IDENTITY EXTRACTION</div>
                 <ul className="identity-list">
-                  {IDENTITY_RECORDS.map((r) => (
-                    <li key={r.id}>
-                      <strong>
-                        {r.label} — {r.id}
-                      </strong>
-                      <span>{r.note}</span>
-                    </li>
-                  ))}
+                  {IDENTITY_RECORDS.map((r) => {
+                    const card = global.evidenceMedia?.[`ID-${r.id}`]
+                    return (
+                      <li key={r.id}>
+                        <strong>
+                          {r.label} — {r.id}
+                        </strong>
+                        <span>{r.note}</span>
+                        {card ? (
+                          <img
+                            src={card.url}
+                            alt={`${r.label} identity card`}
+                            className="identity-card-img"
+                          />
+                        ) : null}
+                      </li>
+                    )
+                  })}
                 </ul>
                 <p className="hint">
                   One record yields the next searchable key. Search that number

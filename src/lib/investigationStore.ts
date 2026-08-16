@@ -11,7 +11,7 @@ import {
   type ModularEvidence,
   type StageId,
 } from '../data/investigation'
-import type { CctvMediaAsset } from './cctvMedia'
+import type { CctvMediaAsset, MediaAsset } from './cctvMedia'
 import { TEAM_ROSTER } from '../data/teams'
 import { getDb, isFirebaseConfigured, useDemoAuth } from './firebase'
 
@@ -43,6 +43,8 @@ export interface GlobalInvestigationState {
   unlockedEvidenceIds: string[]
   /** Slot id → uploaded/pasted media */
   cctvMedia: Record<string, CctvMediaAsset>
+  /** Identity cards, call MP3, dossier photos, etc. */
+  evidenceMedia: Record<string, MediaAsset>
   modularEvidence: ModularEvidence[]
   activeCrises: ActiveCrisis[]
   crisisHistory: ActiveCrisis[]
@@ -78,6 +80,7 @@ export function defaultGlobalState(): GlobalInvestigationState {
     unlockedCctv: [],
     unlockedEvidenceIds: [],
     cctvMedia: {},
+    evidenceMedia: {},
     modularEvidence: [],
     activeCrises: [],
     crisisHistory: [],
@@ -547,6 +550,17 @@ export async function setCctvMedia(
     cctvMedia,
     unlockedCctv: Array.from(unlocked),
   })
+}
+
+export async function setEvidenceMedia(
+  slotId: string,
+  media: MediaAsset | null,
+) {
+  const g = await loadGlobalState()
+  const evidenceMedia = { ...(g.evidenceMedia ?? {}) }
+  if (media) evidenceMedia[slotId] = media
+  else delete evidenceMedia[slotId]
+  await patchGlobal({ evidenceMedia })
 }
 
 export async function toggleEvidenceUnlock(id: string, unlocked: boolean) {
