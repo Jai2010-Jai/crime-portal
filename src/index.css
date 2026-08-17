@@ -4213,6 +4213,27 @@ tr.is-flagged td {
   align-content: start;
 }
 
+.admin-roster__link-field {
+  width: 100%;
+}
+
+.admin-roster__link-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.admin-roster__link-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.admin-roster__link-row .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .admin-roster__picker {
   position: relative;
   display: inline-flex;

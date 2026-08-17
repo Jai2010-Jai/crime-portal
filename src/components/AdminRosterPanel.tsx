@@ -4,7 +4,7 @@ import {
   type TeamMember,
   type TeamProfile,
 } from '../data/teams'
-import { mediaFromUrl, uploadTeamPhoto } from '../lib/cctvMedia'
+import { mediaFromUrl, resolveRosterPhotoLink, uploadTeamPhoto } from '../lib/cctvMedia'
 import {
   clearTeamRosterOverride,
   getResolvedRoster,
@@ -238,19 +238,23 @@ export function AdminRosterPanel() {
   ) {
     const trimmed = url.trim()
     if (!trimmed) return
+    const key = `${profile.slug}:${memberIndex}`
+    setBusy(key)
+    setUploadPct(5)
+    setFlash(`Fetching photo link…`)
+
     const draft = cloneProfile(draftFor(profile))
     while (draft.members.length <= memberIndex) {
       draft.members.push(blankMember())
     }
-    const media = mediaFromUrl(trimmed)
-    draft.members[memberIndex] = {
-      ...draft.members[memberIndex]!,
-      photo: media.url,
-    }
-    setDraft(profile.slug, draft)
-    setBusy(`${profile.slug}:${memberIndex}`)
-    setFlash(null)
+
     try {
+      const media = await resolveRosterPhotoLink(trimmed, setUploadPct)
+      draft.members[memberIndex] = {
+        ...draft.members[memberIndex]!,
+        photo: media.url,
+      }
+      setDraft(profile.slug, draft)
       const saved = await upsertTeamRosterProfile(draft)
       setOverrides((prev) => ({ ...prev, [saved.slug]: saved }))
       setDrafts((prev) => {
@@ -258,11 +262,36 @@ export function AdminRosterPanel() {
         delete next[profile.slug]
         return next
       })
-      setFlash(`Photo URL linked for member ${memberIndex + 1}`)
+      setFlash(
+        `Photo link applied for ${saved.members[memberIndex]?.realName || `member ${memberIndex + 1}`} — live on all logins`,
+      )
     } catch (e) {
+      // Still try saving the raw https URL so <img src> can load it
+      try {
+        if (/^https?:\/\//i.test(trimmed)) {
+          draft.members[memberIndex] = {
+            ...draft.members[memberIndex]!,
+            photo: mediaFromUrl(trimmed).url,
+          }
+          const saved = await upsertTeamRosterProfile(draft)
+          setOverrides((prev) => ({ ...prev, [saved.slug]: saved }))
+          setDrafts((prev) => {
+            const next = { ...prev }
+            delete next[profile.slug]
+            return next
+          })
+          setFlash(
+            `Saved raw photo URL (fetch blocked by host). If it doesn’t show, host the image publicly (imgur / drive) and paste again.`,
+          )
+          return
+        }
+      } catch {
+        /* fall through */
+      }
       setFlash(e instanceof Error ? e.message : 'Failed to save photo URL')
     } finally {
       setBusy(null)
+      setUploadPct(0)
     }
   }
 
@@ -273,8 +302,9 @@ export function AdminRosterPanel() {
       <header className="admin-card__head">
         <h2>Team roster</h2>
         <p>
-          Expand a unit → expand an agent → edit names or upload a new portrait.
-          Saves broadcast live to every logged-in client (Welcome briefing).
+          Expand a unit → expand an agent → paste an image link (https://…) and
+          hit Apply. The portal fetches the picture and broadcasts it to every
+          login. File upload also works when Storage is available.
           {seededCount ? ` · ${seededCount} seeded units` : ''}
         </p>
       </header>
@@ -356,10 +386,15 @@ export function AdminRosterPanel() {
                               </span>
                               {member.photo ? (
                                 <img
-                                  key={member.photo.slice(0, 64)}
+                                  key={
+                                    member.photo.startsWith('data:')
+                                      ? `d-${member.photo.length}`
+                                      : member.photo.slice(0, 80)
+                                  }
                                   src={member.photo}
                                   alt=""
                                   className="admin-roster__thumb"
+                                  referrerPolicy="no-referrer"
                                 />
                               ) : (
                                 <span className="admin-roster__thumb admin-roster__thumb--empty" />
@@ -380,10 +415,15 @@ export function AdminRosterPanel() {
                                 <div className="admin-roster__photo-row">
                                   {member.photo ? (
                                     <img
-                                      key={member.photo.slice(0, 80)}
+                                      key={
+                                        member.photo.startsWith('data:')
+                                          ? `d-${member.photo.length}`
+                                          : member.photo.slice(0, 80)
+                                      }
                                       src={member.photo}
                                       alt=""
                                       className="admin-roster__preview"
+                                      referrerPolicy="no-referrer"
                                     />
                                   ) : (
                                     <div className="admin-roster__preview admin-roster__preview--empty">
@@ -391,6 +431,57 @@ export function AdminRosterPanel() {
                                     </div>
                                   )}
                                   <div className="admin-roster__photo-actions">
+                                    <label className="admin-field admin-roster__link-field">
+                                      <span>Paste image link (https://…)</span>
+                                      <div className="admin-roster__link-row">
+                                        <input
+                                          id={`photo-link-${memberKey}`}
+                                          defaultValue=""
+                                          placeholder="https://i.imgur.com/….jpg"
+                                          className="mono"
+                                          disabled={teamBusy(profile.slug)}
+                                          onKeyDown={(e) => {
+                                            if (e.key !== 'Enter') return
+                                            e.preventDefault()
+                                            const el =
+                                              e.target as HTMLInputElement
+                                            void onPastePhotoUrl(
+                                              profile,
+                                              index,
+                                              el.value,
+                                            ).then(() => {
+                                              el.value = ''
+                                            })
+                                          }}
+                                        />
+                                        <button
+                                          type="button"
+                                          className="btn"
+                                          disabled={teamBusy(profile.slug)}
+                                          onClick={() => {
+                                            const el =
+                                              document.getElementById(
+                                                `photo-link-${memberKey}`,
+                                              ) as HTMLInputElement | null
+                                            if (!el?.value.trim()) {
+                                              setFlash(
+                                                'Paste an https:// image link first.',
+                                              )
+                                              return
+                                            }
+                                            void onPastePhotoUrl(
+                                              profile,
+                                              index,
+                                              el.value,
+                                            ).then(() => {
+                                              el.value = ''
+                                            })
+                                          }}
+                                        >
+                                          Apply link
+                                        </button>
+                                      </div>
+                                    </label>
                                     <RosterPhotoPicker
                                       disabled={teamBusy(profile.slug)}
                                       onPick={(file) =>
@@ -401,37 +492,6 @@ export function AdminRosterPanel() {
                                         )
                                       }
                                     />
-                                    <label className="admin-field">
-                                      <span>Or paste image URL</span>
-                                      <input
-                                        defaultValue=""
-                                        placeholder="https://…"
-                                        className="mono"
-                                        disabled={teamBusy(profile.slug)}
-                                        onBlur={(e) => {
-                                          const url = e.target.value
-                                          if (!url.trim()) return
-                                          void onPastePhotoUrl(
-                                            profile,
-                                            index,
-                                            url,
-                                          )
-                                          e.target.value = ''
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key !== 'Enter') return
-                                          e.preventDefault()
-                                          const el =
-                                            e.target as HTMLInputElement
-                                          void onPastePhotoUrl(
-                                            profile,
-                                            index,
-                                            el.value,
-                                          )
-                                          el.value = ''
-                                        }}
-                                      />
-                                    </label>
                                   </div>
                                 </div>
 
@@ -479,29 +539,15 @@ export function AdminRosterPanel() {
                                   />
                                 </label>
                                 <label className="admin-field">
-                                  <span>Photo URL</span>
+                                  <span>Saved photo</span>
                                   <input
                                     value={
                                       member.photo.startsWith('data:')
-                                        ? '(inline image saved)'
-                                        : member.photo
+                                        ? '(fetched image saved — live for all logins)'
+                                        : member.photo || '(none)'
                                     }
                                     className="mono"
-                                    readOnly={member.photo.startsWith('data:')}
-                                    onChange={(e) => {
-                                      if (member.photo.startsWith('data:'))
-                                        return
-                                      const members = draft.members.map(
-                                        (m, i) =>
-                                          i === index
-                                            ? { ...m, photo: e.target.value }
-                                            : m,
-                                      )
-                                      setDraft(profile.slug, {
-                                        ...draft,
-                                        members,
-                                      })
-                                    }}
+                                    readOnly
                                   />
                                 </label>
 

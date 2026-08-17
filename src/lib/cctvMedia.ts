@@ -196,3 +196,112 @@ export function mediaFromUrl(url: string, fileName?: string): MediaAsset {
     source: 'url',
   }
 }
+
+function blobToJpegDataUrl(blob: Blob, maxEdge = 640, quality = 0.72): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const obj = URL.createObjectURL(blob)
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height))
+        const w = Math.max(1, Math.round(img.width * scale))
+        const h = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          reject(new Error('Canvas unavailable'))
+          return
+        }
+        ctx.drawImage(img, 0, 0, w, h)
+        resolve(canvas.toDataURL('image/jpeg', quality))
+      } catch (err) {
+        reject(err)
+      } finally {
+        URL.revokeObjectURL(obj)
+      }
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(obj)
+      reject(new Error('Image failed to decode'))
+    }
+    img.src = obj
+  })
+}
+
+/** Public image CDN that rewrites hotlink-blocked URLs into a fetchable https link. */
+export function proxyImageUrl(rawUrl: string): string {
+  const cleaned = rawUrl.trim().replace(/^https?:\/\//i, '')
+  return `https://wsrv.nl/?url=${encodeURIComponent(cleaned)}&w=720&output=jpg&q=75`
+}
+
+/**
+ * Turn a pasted image link into something every browser can show.
+ * 1) Fetch → embed as data URL (best sync)
+ * 2) Else use wsrv.nl proxy https URL (still loads in <img>)
+ * 3) Else keep the original https URL
+ */
+export async function resolveRosterPhotoLink(
+  rawUrl: string,
+  onProgress?: (pct: number) => void,
+): Promise<MediaAsset> {
+  let url = rawUrl.trim().replace(/^['"]|['"]$/g, '')
+  if (!url) throw new Error('Paste an image URL first.')
+  if (url.startsWith('//')) url = `https:${url}`
+  if (!/^https?:\/\//i.test(url)) {
+    throw new Error('Photo link must start with https://')
+  }
+
+  onProgress?.(10)
+  const tryFetch = async (href: string): Promise<string | null> => {
+    try {
+      const res = await fetch(href, { mode: 'cors' })
+      if (!res.ok) return null
+      const blob = await res.blob()
+      if (!blob.type.startsWith('image/') && blob.size < 32) return null
+      return await blobToJpegDataUrl(blob)
+    } catch {
+      return null
+    }
+  }
+
+  // Direct fetch (works when the host allows CORS)
+  onProgress?.(25)
+  const direct = await tryFetch(url)
+  if (direct) {
+    onProgress?.(100)
+    return {
+      url: direct,
+      fileName: url.split('/').pop() || 'roster-photo.jpg',
+      uploadedAt: new Date().toISOString(),
+      contentType: 'image/jpeg',
+      source: 'data',
+    }
+  }
+
+  // Image proxy — almost always loadable in <img> and often CORS-friendly
+  onProgress?.(55)
+  const proxied = proxyImageUrl(url)
+  const viaProxy = await tryFetch(proxied)
+  if (viaProxy) {
+    onProgress?.(100)
+    return {
+      url: viaProxy,
+      fileName: url.split('/').pop() || 'roster-photo.jpg',
+      uploadedAt: new Date().toISOString(),
+      contentType: 'image/jpeg',
+      source: 'data',
+    }
+  }
+
+  // Last resort: store the proxy https URL so every login can load it in <img>
+  onProgress?.(100)
+  return {
+    url: proxied,
+    fileName: url.split('/').pop() || 'roster-photo.jpg',
+    uploadedAt: new Date().toISOString(),
+    contentType: 'image/jpeg',
+    source: 'url',
+  }
+}
