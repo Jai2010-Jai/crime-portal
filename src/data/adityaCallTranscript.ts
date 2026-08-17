@@ -261,7 +261,7 @@ export const LAST_TRANSMISSION_LINES: Array<{
   },
   {
     kind: 'speech',
-    text: 'https://aegisqwerty.netlify.app/',
+    text: 'https://victim-reclaptop.netlify.app/',
   },
   {
     kind: 'terminate',

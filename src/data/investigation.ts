@@ -142,7 +142,7 @@ export interface CrisisDefinition {
 export const EXTERNAL_EVIDENCE = {
   victimLaptop: {
     id: 'victim-laptop',
-    url: 'https://victim-laptop.netlify.app/',
+    url: 'https://victim-reclaptop.netlify.app/',
     label: 'Open victim laptop',
     crisisId: 'crisis_laptop' as CrisisId,
   },
@@ -554,13 +554,22 @@ export function isVictimLaptopUnlocked(team: {
   return team.decryptedFiles.includes(ADITYA_JOURNAL_FILE_ID)
 }
 
+/** Legacy portals still treated as the victim laptop workstation. */
+const LEGACY_VICTIM_LAPTOP_PORTAL_URLS = [
+  'https://victim-laptop.netlify.app',
+  'https://aegisqwerty.netlify.app',
+] as const
+
 /** True if a URL points at the victim laptop portal (trailing slash optional). */
 export function isVictimLaptopPortalUrl(url: string | undefined | null): boolean {
   if (!url) return false
   const normalized = url.replace(/\/$/, '')
   return (
     normalized === VICTIM_LAPTOP_PORTAL_URL ||
-    normalized === EXTERNAL_EVIDENCE.victimLaptop.url.replace(/\/$/, '')
+    normalized === EXTERNAL_EVIDENCE.victimLaptop.url.replace(/\/$/, '') ||
+    LEGACY_VICTIM_LAPTOP_PORTAL_URLS.includes(
+      normalized as (typeof LEGACY_VICTIM_LAPTOP_PORTAL_URLS)[number],
+    )
   )
 }
 
