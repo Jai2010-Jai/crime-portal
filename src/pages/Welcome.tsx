@@ -17,11 +17,15 @@ function AgentCard({
       <div className="welcome-agent__photo">
         {photo ? (
           <img
-            key={photo.slice(0, 96)}
+            key={photo.startsWith('data:') ? `data-${photo.length}` : photo.slice(0, 120)}
             src={photo}
             alt=""
+            referrerPolicy="no-referrer"
             onError={(e) => {
-              e.currentTarget.style.display = 'none'
+              // Keep the slot visible; hide only broken remote URLs
+              if (!photo.startsWith('data:')) {
+                e.currentTarget.style.display = 'none'
+              }
             }}
           />
         ) : null}

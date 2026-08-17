@@ -203,7 +203,7 @@ export function AdminRosterPanel() {
         return copy
       })
       setFlash(
-        `Photo live for ${saved.members[memberIndex]?.realName || key} — synced to every browser`,
+        `Photo saved for ${saved.members[memberIndex]?.realName || key} — live on all logins`,
       )
     } catch (e) {
       URL.revokeObjectURL(previewUrl)

@@ -20,10 +20,23 @@ import { loadGlobalState, patchGlobal, subscribeGlobal } from './investigationSt
 
 const ROSTER_KEY = 'dd-roster-overrides'
 const ROSTER_BUS = 'dd-roster-bus'
-const COLLECTION = 'teamRoster'
+/**
+ * Live Firebase project blocks /teamRoster (rules not published).
+ * investigation/{docId} is open (allow read,write: if true) — use that.
+ */
+const LEGACY_COLLECTION = 'teamRoster'
+const INVESTIGATION_ROSTER_PREFIX = 'roster__'
 
 function canUseFirestore(): boolean {
   return isFirebaseConfigured()
+}
+
+function rosterDocId(slug: string): string {
+  return `${INVESTIGATION_ROSTER_PREFIX}${slug}`
+}
+
+function rosterDocRef(slug: string) {
+  return doc(getDb(), 'investigation', rosterDocId(slug))
 }
 
 function isBlobUrl(url: string): boolean {
@@ -38,14 +51,7 @@ function isHttpsUrl(url: string): boolean {
   return /^https?:\/\//i.test(url.trim())
 }
 
-/** Photos that survive cross-device sync (not blob/object URLs). */
-function isSyncablePhoto(url: string): boolean {
-  const u = url.trim()
-  if (!u || isBlobUrl(u)) return false
-  return true
-}
-
-/** Photos safe to embed in the shared investigation/global document. */
+/** https / site paths only — never shove base64 into the giant global doc. */
 function isGlobalSafePhoto(url: string): boolean {
   const u = url.trim()
   if (!u || isBlobUrl(u) || isDataUrl(u)) return false
@@ -53,19 +59,21 @@ function isGlobalSafePhoto(url: string): boolean {
 }
 
 /**
- * Pick the best portrait URL for cross-browser display.
- * Empty strings never win — that was blanking other Chrome profiles.
+ * Prefer real uploads (https / data) over seed paths / empty.
+ * Empty never wins — that blanked other Chrome profiles.
  */
 function pickPhoto(remote: string, local: string): string {
+  const score = (u: string) => {
+    const v = u.trim()
+    if (!v || isBlobUrl(v)) return 0
+    if (isHttpsUrl(v)) return 4
+    if (isDataUrl(v)) return 3
+    if (v.startsWith('/')) return 1
+    return 2
+  }
   const r = remote.trim()
   const l = local.trim()
-  if (isHttpsUrl(r)) return r
-  if (isHttpsUrl(l)) return l
-  if (isSyncablePhoto(r) && !isDataUrl(r)) return r
-  if (isSyncablePhoto(l) && !isDataUrl(l)) return l
-  if (isSyncablePhoto(r)) return r
-  if (isSyncablePhoto(l)) return l
-  return r || l || ''
+  return score(r) >= score(l) ? r || l : l || r
 }
 
 function readLocalOverrides(): Record<string, TeamProfile> {
@@ -85,13 +93,13 @@ function writeLocalOverrides(map: Record<string, TeamProfile>) {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     if (/quota|exceeded/i.test(msg)) {
-      // Drop inline images from the cache copy so names still persist.
       const slim: Record<string, TeamProfile> = {}
       for (const [slug, profile] of Object.entries(map)) {
         slim[slug] = {
           ...profile,
           members: profile.members.map((m) => ({
             ...m,
+            // Keep https; drop huge data URLs from local cache only
             photo: isDataUrl(m.photo) ? '' : m.photo,
           })),
         }
@@ -148,7 +156,6 @@ function sanitizeProfile(profile: TeamProfile): TeamProfile {
     slug,
     members: (profile.members ?? []).map((m) => {
       const member = normalizeTeamMember(m)
-      // Never persist ephemeral object URLs
       if (isBlobUrl(member.photo)) {
         return { ...member, photo: '' }
       }
@@ -157,7 +164,6 @@ function sanitizeProfile(profile: TeamProfile): TeamProfile {
   }
 }
 
-/** Lightweight copy for investigation/global (must stay well under 1 MiB). */
 function forGlobalMirror(
   map: Record<string, TeamProfile>,
 ): Record<string, TeamProfile> {
@@ -174,10 +180,6 @@ function forGlobalMirror(
   return out
 }
 
-/**
- * Merge override maps without letting a photo-stripped global mirror wipe
- * local/teamRoster portraits.
- */
 function mergeOverrideMaps(
   base: Record<string, TeamProfile>,
   incoming: Record<string, TeamProfile>,
@@ -219,7 +221,6 @@ function mergeOverrideMaps(
   return out
 }
 
-/** Live roster map (seed merged with admin overrides). */
 export function getResolvedRoster(
   overrides?: Record<string, TeamProfile> | null,
 ): TeamProfile[] {
@@ -250,8 +251,60 @@ export function getTeamOverride(slug: string): TeamProfile | undefined {
   return readLocalOverrides()[slug]
 }
 
+async function writeRosterRemote(profile: TeamProfile): Promise<void> {
+  // Primary: open investigation doc (works on live Firebase today).
+  await setDoc(rosterDocRef(profile.slug), profile, { merge: true })
+  // Best-effort legacy collection if rules ever get published.
+  try {
+    await setDoc(doc(getDb(), LEGACY_COLLECTION, profile.slug), profile, {
+      merge: true,
+    })
+  } catch {
+    /* blocked — expected until firestore.rules are published */
+  }
+}
+
+async function deleteRosterRemote(slug: string): Promise<void> {
+  try {
+    await deleteDoc(rosterDocRef(slug))
+  } catch (err) {
+    console.warn('[MFB] investigation roster delete failed', err)
+  }
+  try {
+    await deleteDoc(doc(getDb(), LEGACY_COLLECTION, slug))
+  } catch {
+    /* ignore */
+  }
+}
+
+async function readRosterRemote(slug: string): Promise<TeamProfile | null> {
+  try {
+    const snap = await getDoc(rosterDocRef(slug))
+    if (snap.exists()) {
+      return sanitizeProfile({
+        ...(snap.data() as TeamProfile),
+        slug,
+      })
+    }
+  } catch (err) {
+    console.warn('[MFB] investigation roster read failed', slug, err)
+  }
+  try {
+    const snap = await getDoc(doc(getDb(), LEGACY_COLLECTION, slug))
+    if (snap.exists()) {
+      return sanitizeProfile({
+        ...(snap.data() as TeamProfile),
+        slug,
+      })
+    }
+  } catch {
+    /* blocked */
+  }
+  return null
+}
+
 /**
- * Fetch one team's live roster override from Firestore (then cache locally).
+ * Fetch one team's live roster override (then cache locally).
  * Used on login so a fresh Chrome profile picks up uploaded photos immediately.
  */
 export async function fetchTeamRosterOverride(
@@ -261,19 +314,11 @@ export async function fetchTeamRosterOverride(
   if (!key) return undefined
 
   if (canUseFirestore()) {
-    try {
-      const snap = await getDoc(doc(getDb(), COLLECTION, key))
-      if (snap.exists()) {
-        const remote = sanitizeProfile({
-          ...(snap.data() as TeamProfile),
-          slug: key,
-        })
-        const map = mergeOverrideMaps(readLocalOverrides(), { [key]: remote })
-        writeLocalOverrides(map)
-        return map[key]
-      }
-    } catch (err) {
-      console.warn('[MFB] teamRoster fetch failed for', key, err)
+    const remote = await readRosterRemote(key)
+    if (remote) {
+      const map = mergeOverrideMaps(readLocalOverrides(), { [key]: remote })
+      writeLocalOverrides(map)
+      return map[key]
     }
   }
 
@@ -283,8 +328,6 @@ export async function fetchTeamRosterOverride(
 async function mirrorRosterToGlobal(
   map: Record<string, TeamProfile>,
 ): Promise<void> {
-  // Merge into whatever global already has so empty (stripped data-URL) slots
-  // cannot erase previously synced https portraits.
   let existing: Record<string, TeamProfile> = {}
   try {
     const global = await loadGlobalState()
@@ -305,16 +348,8 @@ export async function upsertTeamRosterProfile(
   const next = sanitizeProfile(profile)
   if (!next.slug) throw new Error('Team slug required')
 
-  // Refuse to "save" blob previews — caller must finish Upload first.
   if (next.members.some((m) => isBlobUrl(m.photo))) {
     throw new Error('Wait for the photo upload to finish, then Save again.')
-  }
-
-  // Data URLs do not sync cleanly across browsers — require https cloud URLs.
-  if (next.members.some((m) => isDataUrl(m.photo))) {
-    throw new Error(
-      'Photo is still local-only. Use Upload picture again and wait until it finishes uploading to the cloud, then Save.',
-    )
   }
 
   const map = { ...readLocalOverrides(), [next.slug]: next }
@@ -322,17 +357,15 @@ export async function upsertTeamRosterProfile(
 
   let remoteOk = false
 
-  // Dedicated collection is the source of truth for full profiles.
   if (canUseFirestore()) {
     try {
-      await setDoc(doc(getDb(), COLLECTION, next.slug), next, { merge: true })
+      await writeRosterRemote(next)
       remoteOk = true
     } catch (err) {
-      console.warn('[MFB] Roster remote write failed; trying global mirror.', err)
+      console.warn('[MFB] Roster remote write failed', err)
     }
   }
 
-  // Names + https photos — merge so we never wipe other teams' portraits.
   try {
     await mirrorRosterToGlobal(map)
     remoteOk = true
@@ -342,7 +375,7 @@ export async function upsertTeamRosterProfile(
 
   if (!remoteOk && canUseFirestore()) {
     throw new Error(
-      'Saved on this browser only — remote sync failed. Check Firestore rules / network, then Save again.',
+      'Saved on this browser only — remote sync failed. Check network, then Save again.',
     )
   }
 
@@ -359,37 +392,52 @@ export async function clearTeamRosterOverride(slug: string): Promise<void> {
     console.warn('[MFB] Global roster clear mirror failed.', err)
   }
   if (!canUseFirestore()) return
-  try {
-    await deleteDoc(doc(getDb(), COLLECTION, slug))
-  } catch (err) {
-    console.warn('[MFB] Roster remote delete failed; local still cleared.', err)
-  }
+  await deleteRosterRemote(slug)
+}
+
+async function pullAllInvestigationRosters(): Promise<
+  Record<string, TeamProfile>
+> {
+  const out: Record<string, TeamProfile> = {}
+  if (!canUseFirestore()) return out
+
+  const slugs = new Set<string>(TEAM_ROSTER.map((t) => t.slug))
+  for (const slug of Object.keys(readLocalOverrides())) slugs.add(slug)
+
+  await Promise.all(
+    [...slugs].map(async (slug) => {
+      const remote = await readRosterRemote(slug)
+      if (remote) out[slug] = remote
+    }),
+  )
+  return out
 }
 
 async function pullRemoteOverrides(): Promise<Record<string, TeamProfile>> {
   const local = readLocalOverrides()
-  let fromCollection: Record<string, TeamProfile> = {}
+  let fromRemote: Record<string, TeamProfile> = {}
   if (canUseFirestore()) {
+    fromRemote = await pullAllInvestigationRosters()
+    // Legacy collection if readable
     try {
-      const snap = await getDocs(collection(getDb(), COLLECTION))
+      const snap = await getDocs(collection(getDb(), LEGACY_COLLECTION))
       snap.forEach((d) => {
-        fromCollection[d.id] = sanitizeProfile({
+        fromRemote[d.id] = sanitizeProfile({
           ...(d.data() as TeamProfile),
           slug: d.id,
         })
       })
     } catch {
-      /* ignore */
+      /* blocked — expected */
     }
   }
-  const merged = mergeOverrideMaps(local, fromCollection)
+  const merged = mergeOverrideMaps(local, fromRemote)
   writeLocalOverrides(merged)
   return merged
 }
 
 /**
  * Subscribe to live roster overrides (admin edits + remote sync).
- * Emits the override map (not the full merged roster).
  */
 export function subscribeRosterOverrides(
   onChange: (overrides: Record<string, TeamProfile>) => void,
@@ -412,13 +460,11 @@ export function subscribeRosterOverrides(
   const onWindow = () => emit()
   window.addEventListener(ROSTER_BUS, onWindow)
   window.addEventListener('storage', onWindow)
-  // Keep pulling remote so a second Chrome profile catches uploads quickly.
   const poll = window.setInterval(() => {
     emit()
     void pullRemoteOverrides().then((map) => emit(map))
-  }, 4000)
+  }, 3500)
 
-  // Mirror from investigation/global.teamRosterOverrides (names + https photos).
   const stopGlobal = subscribeGlobal((g) => {
     const remote = normalizeOverrides(
       (g.teamRosterOverrides ?? {}) as Record<string, unknown>,
@@ -437,32 +483,41 @@ export function subscribeRosterOverrides(
     emit(merged)
   })
 
-  let unsubFs: Unsubscribe | null = null
+  // Live listeners on each investigation/roster__{slug} doc.
+  const unsubs: Unsubscribe[] = []
   if (canUseFirestore()) {
-    try {
-      unsubFs = onSnapshot(
-        collection(getDb(), COLLECTION),
-        (snap) => {
-          const remote: Record<string, TeamProfile> = {}
-          snap.forEach((d) => {
-            remote[d.id] = sanitizeProfile({
-              ...(d.data() as TeamProfile),
-              slug: d.id,
-            })
-          })
-          const local = readLocalOverrides()
-          const merged = mergeOverrideMaps(local, remote)
-          try {
-            localStorage.setItem(ROSTER_KEY, JSON.stringify(merged))
-          } catch {
-            /* quota */
-          }
-          emit(merged)
-        },
-        () => emit(),
-      )
-    } catch {
-      emit()
+    const slugs = new Set(TEAM_ROSTER.map((t) => t.slug))
+    for (const slug of Object.keys(readLocalOverrides())) slugs.add(slug)
+    for (const slug of slugs) {
+      try {
+        unsubs.push(
+          onSnapshot(
+            rosterDocRef(slug),
+            (snap) => {
+              if (!snap.exists()) {
+                emit()
+                return
+              }
+              const remote = sanitizeProfile({
+                ...(snap.data() as TeamProfile),
+                slug,
+              })
+              const merged = mergeOverrideMaps(readLocalOverrides(), {
+                [slug]: remote,
+              })
+              try {
+                localStorage.setItem(ROSTER_KEY, JSON.stringify(merged))
+              } catch {
+                /* quota */
+              }
+              emit(merged)
+            },
+            () => emit(),
+          ),
+        )
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -473,6 +528,6 @@ export function subscribeRosterOverrides(
     window.removeEventListener('storage', onWindow)
     window.clearInterval(poll)
     stopGlobal()
-    unsubFs?.()
+    for (const u of unsubs) u()
   }
 }

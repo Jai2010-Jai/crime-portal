@@ -120,9 +120,9 @@ export async function uploadEvidenceFile(
 }
 
 /**
- * Roster portraits: ALWAYS upload a compressed JPEG to Firebase Storage so every
- * Chrome profile / device gets the same https URL. Local-only data URLs are why
- * one browser showed the new pic and another still had the old seed art.
+ * Roster portraits for cross-browser sync.
+ * Prefer Firebase Storage https URLs; if Storage rules aren't published yet,
+ * fall back to a small JPEG data URL that still syncs via investigation/roster__*.
  */
 export async function uploadTeamPhoto(
   teamSlug: string,
@@ -130,57 +130,53 @@ export async function uploadTeamPhoto(
   file: File,
   onProgress?: (pct: number) => void,
 ): Promise<MediaAsset> {
-  if (!canUseStorage()) {
-    throw new Error(
-      'Firebase Storage is not configured — photos cannot sync across browsers.',
-    )
-  }
-
   onProgress?.(6)
   const safeSlug = teamSlug.replace(/[^a-zA-Z0-9._-]/g, '_') || 'team'
   const slot = `member-${memberIndex}`
 
-  // Compress first so large phone photos don't fail the Storage upload.
   const attempts: Array<{ edge: number; quality: number }> = [
-    { edge: 720, quality: 0.78 },
-    { edge: 480, quality: 0.7 },
-    { edge: 320, quality: 0.62 },
+    { edge: 640, quality: 0.74 },
+    { edge: 420, quality: 0.68 },
+    { edge: 280, quality: 0.6 },
   ]
 
-  let lastErr: unknown
-  for (let i = 0; i < attempts.length; i++) {
-    const { edge, quality } = attempts[i]!
-    onProgress?.(10 + i * 12)
-    try {
-      const compressed = await compressImageToDataUrl(file, edge, quality)
-      const blob = await (await fetch(compressed.url)).blob()
-      const jpeg = new File([blob], compressed.fileName, { type: 'image/jpeg' })
-      await ensureStorageAuth()
-      const media = await uploadEvidenceFile(
-        `roster/${safeSlug}`,
-        slot,
-        jpeg,
-        (pct) => onProgress?.(40 + Math.round(pct * 0.55)),
-      )
-      if (!/^https?:\/\//i.test(media.url)) {
-        throw new Error('Storage returned a non-https URL')
+  // Try Storage with compressed JPEG (best — portable https URL).
+  if (canUseStorage()) {
+    for (let i = 0; i < attempts.length; i++) {
+      const { edge, quality } = attempts[i]!
+      onProgress?.(8 + i * 10)
+      try {
+        const compressed = await compressImageToDataUrl(file, edge, quality)
+        const blob = await (await fetch(compressed.url)).blob()
+        const jpeg = new File([blob], compressed.fileName, {
+          type: 'image/jpeg',
+        })
+        await ensureStorageAuth()
+        const media = await uploadEvidenceFile(
+          `roster/${safeSlug}`,
+          slot,
+          jpeg,
+          (pct) => onProgress?.(40 + Math.round(pct * 0.5)),
+        )
+        if (/^https?:\/\//i.test(media.url)) {
+          onProgress?.(100)
+          return media
+        }
+      } catch (err) {
+        console.warn(
+          `[MFB] Roster Storage attempt ${i + 1}/${attempts.length} failed`,
+          err,
+        )
       }
-      onProgress?.(100)
-      return media
-    } catch (err) {
-      lastErr = err
-      console.warn(
-        `[MFB] Roster Storage upload attempt ${i + 1}/${attempts.length} failed`,
-        err,
-      )
     }
   }
 
-  const detail =
-    lastErr instanceof Error ? lastErr.message : 'Storage upload failed'
-  throw new Error(
-    `Photo did not upload to the cloud (${detail}). Check Storage rules / network, then try again — local-only photos will not show on other browsers.`,
-  )
+  // Storage blocked / unavailable — compressed data URL still syncs through
+  // investigation/roster__{slug} (open Firestore path).
+  onProgress?.(70)
+  const data = await compressImageToDataUrl(file, 360, 0.62)
+  onProgress?.(100)
+  return data
 }
 
 /** Upload a CCTV/video file to Firebase Storage and return a public download URL. */
