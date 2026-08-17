@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   setDoc,
@@ -15,7 +16,7 @@ import {
   type TeamProfile,
 } from '../data/teams'
 import { getDb, isFirebaseConfigured } from './firebase'
-import { patchGlobal, subscribeGlobal } from './investigationStore'
+import { loadGlobalState, patchGlobal, subscribeGlobal } from './investigationStore'
 
 const ROSTER_KEY = 'dd-roster-overrides'
 const ROSTER_BUS = 'dd-roster-bus'
@@ -33,6 +34,10 @@ function isDataUrl(url: string): boolean {
   return url.startsWith('data:')
 }
 
+function isHttpsUrl(url: string): boolean {
+  return /^https?:\/\//i.test(url.trim())
+}
+
 /** Photos that survive cross-device sync (not blob/object URLs). */
 function isSyncablePhoto(url: string): boolean {
   const u = url.trim()
@@ -44,7 +49,23 @@ function isSyncablePhoto(url: string): boolean {
 function isGlobalSafePhoto(url: string): boolean {
   const u = url.trim()
   if (!u || isBlobUrl(u) || isDataUrl(u)) return false
-  return true
+  return isHttpsUrl(u) || u.startsWith('/')
+}
+
+/**
+ * Pick the best portrait URL for cross-browser display.
+ * Empty strings never win — that was blanking other Chrome profiles.
+ */
+function pickPhoto(remote: string, local: string): string {
+  const r = remote.trim()
+  const l = local.trim()
+  if (isHttpsUrl(r)) return r
+  if (isHttpsUrl(l)) return l
+  if (isSyncablePhoto(r) && !isDataUrl(r)) return r
+  if (isSyncablePhoto(l) && !isDataUrl(l)) return l
+  if (isSyncablePhoto(r)) return r
+  if (isSyncablePhoto(l)) return l
+  return r || l || ''
 }
 
 function readLocalOverrides(): Record<string, TeamProfile> {
@@ -182,16 +203,10 @@ function mergeOverrideMaps(
         continue
       }
       if (!l || !r) continue
-      const photo =
-        (isSyncablePhoto(r.photo) && !isDataUrl(r.photo) ? r.photo : '') ||
-        (isSyncablePhoto(l.photo) ? l.photo : '') ||
-        r.photo ||
-        l.photo ||
-        ''
       members.push({
         realName: r.realName || l.realName,
         agentName: r.agentName || l.agentName,
-        photo,
+        photo: pickPhoto(r.photo, l.photo),
       })
     }
     out[slug] = {
@@ -235,58 +250,91 @@ export function getTeamOverride(slug: string): TeamProfile | undefined {
   return readLocalOverrides()[slug]
 }
 
+/**
+ * Fetch one team's live roster override from Firestore (then cache locally).
+ * Used on login so a fresh Chrome profile picks up uploaded photos immediately.
+ */
+export async function fetchTeamRosterOverride(
+  slug: string,
+): Promise<TeamProfile | undefined> {
+  const key = slug.trim()
+  if (!key) return undefined
+
+  if (canUseFirestore()) {
+    try {
+      const snap = await getDoc(doc(getDb(), COLLECTION, key))
+      if (snap.exists()) {
+        const remote = sanitizeProfile({
+          ...(snap.data() as TeamProfile),
+          slug: key,
+        })
+        const map = mergeOverrideMaps(readLocalOverrides(), { [key]: remote })
+        writeLocalOverrides(map)
+        return map[key]
+      }
+    } catch (err) {
+      console.warn('[MFB] teamRoster fetch failed for', key, err)
+    }
+  }
+
+  return readLocalOverrides()[key]
+}
+
+async function mirrorRosterToGlobal(
+  map: Record<string, TeamProfile>,
+): Promise<void> {
+  // Merge into whatever global already has so empty (stripped data-URL) slots
+  // cannot erase previously synced https portraits.
+  let existing: Record<string, TeamProfile> = {}
+  try {
+    const global = await loadGlobalState()
+    existing = normalizeOverrides(
+      (global.teamRosterOverrides ?? {}) as Record<string, unknown>,
+    )
+  } catch {
+    /* ignore */
+  }
+  const mirrored = forGlobalMirror(map)
+  const merged = forGlobalMirror(mergeOverrideMaps(existing, mirrored))
+  await patchGlobal({ teamRosterOverrides: merged })
+}
+
 export async function upsertTeamRosterProfile(
   profile: TeamProfile,
 ): Promise<TeamProfile> {
   const next = sanitizeProfile(profile)
   if (!next.slug) throw new Error('Team slug required')
 
+  // Refuse to "save" blob previews — caller must finish Upload first.
+  if (next.members.some((m) => isBlobUrl(m.photo))) {
+    throw new Error('Wait for the photo upload to finish, then Save again.')
+  }
+
+  // Data URLs do not sync cleanly across browsers — require https cloud URLs.
+  if (next.members.some((m) => isDataUrl(m.photo))) {
+    throw new Error(
+      'Photo is still local-only. Use Upload picture again and wait until it finishes uploading to the cloud, then Save.',
+    )
+  }
+
   const map = { ...readLocalOverrides(), [next.slug]: next }
   writeLocalOverrides(map)
 
   let remoteOk = false
 
-  // Dedicated collection is the source of truth for full profiles (incl. data URLs).
+  // Dedicated collection is the source of truth for full profiles.
   if (canUseFirestore()) {
     try {
       await setDoc(doc(getDb(), COLLECTION, next.slug), next, { merge: true })
       remoteOk = true
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      if (/permission|insufficient/i.test(msg)) {
-        console.warn(
-          '[MFB] teamRoster collection blocked — trying global mirror.',
-          err,
-        )
-      } else if (/size|exceed|too large|invalid/i.test(msg) && next.members.some((m) => isDataUrl(m.photo))) {
-        // Retry without inline images so names still sync.
-        const slim = {
-          ...next,
-          members: next.members.map((m) => ({
-            ...m,
-            photo: isDataUrl(m.photo) ? '' : m.photo,
-          })),
-        }
-        try {
-          await setDoc(doc(getDb(), COLLECTION, next.slug), slim, {
-            merge: true,
-          })
-          remoteOk = true
-          console.warn(
-            '[MFB] Roster doc too large with inline photos — saved names only. Re-upload after Storage is available.',
-          )
-        } catch (err2) {
-          console.warn('[MFB] Roster remote write failed.', err2)
-        }
-      } else {
-        console.warn('[MFB] Roster remote write failed; local still applied.', err)
-      }
+      console.warn('[MFB] Roster remote write failed; trying global mirror.', err)
     }
   }
 
-  // Names + https photos only — never shove base64 into investigation/global.
+  // Names + https photos — merge so we never wipe other teams' portraits.
   try {
-    await patchGlobal({ teamRosterOverrides: forGlobalMirror(map) })
+    await mirrorRosterToGlobal(map)
     remoteOk = true
   } catch (err) {
     console.warn('[MFB] Global roster mirror failed.', err)
@@ -306,7 +354,7 @@ export async function clearTeamRosterOverride(slug: string): Promise<void> {
   delete map[slug]
   writeLocalOverrides(map)
   try {
-    await patchGlobal({ teamRosterOverrides: forGlobalMirror(map) })
+    await mirrorRosterToGlobal(map)
   } catch (err) {
     console.warn('[MFB] Global roster clear mirror failed.', err)
   }
@@ -364,7 +412,11 @@ export function subscribeRosterOverrides(
   const onWindow = () => emit()
   window.addEventListener(ROSTER_BUS, onWindow)
   window.addEventListener('storage', onWindow)
-  const poll = window.setInterval(() => emit(), 2500)
+  // Keep pulling remote so a second Chrome profile catches uploads quickly.
+  const poll = window.setInterval(() => {
+    emit()
+    void pullRemoteOverrides().then((map) => emit(map))
+  }, 4000)
 
   // Mirror from investigation/global.teamRosterOverrides (names + https photos).
   const stopGlobal = subscribeGlobal((g) => {

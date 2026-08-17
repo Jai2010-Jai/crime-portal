@@ -193,11 +193,12 @@ function normalizeTeamMemberRow(
   fallbackPhoto = '',
 ): TeamMember {
   const row = (raw ?? {}) as Record<string, unknown>
+  const photo = String(row.photo ?? '').trim() || fallbackPhoto
   return {
     realName: String(row.realName ?? '').trim(),
     agentName:
       String(row.agentName ?? 'Agent Unknown').trim() || 'Agent Unknown',
-    photo: String(row.photo ?? fallbackPhoto).trim(),
+    photo,
   }
 }
 

@@ -296,10 +296,13 @@ export function normalizeTeamMember(
   fallbackPhoto = '',
 ): TeamMember {
   const row = raw ?? {}
+  // Empty string must fall through — global mirror used to write photo:"" and
+  // that wiped both seed art and synced portraits on other browsers.
+  const photo = String(row.photo ?? '').trim() || fallbackPhoto
   return {
     realName: String(row.realName ?? '').trim(),
     agentName: String(row.agentName ?? 'Agent Unknown').trim() || 'Agent Unknown',
-    photo: String(row.photo ?? fallbackPhoto).trim(),
+    photo,
   }
 }
 

@@ -120,9 +120,9 @@ export async function uploadEvidenceFile(
 }
 
 /**
- * Roster portraits: prefer Firebase Storage (portable https URL). Fall back to
- * a compressed data URL only when Storage is unavailable — data URLs must not
- * be mirrored into the giant investigation/global doc.
+ * Roster portraits: ALWAYS upload a compressed JPEG to Firebase Storage so every
+ * Chrome profile / device gets the same https URL. Local-only data URLs are why
+ * one browser showed the new pic and another still had the old seed art.
  */
 export async function uploadTeamPhoto(
   teamSlug: string,
@@ -130,32 +130,57 @@ export async function uploadTeamPhoto(
   file: File,
   onProgress?: (pct: number) => void,
 ): Promise<MediaAsset> {
-  onProgress?.(8)
-  if (canUseStorage()) {
+  if (!canUseStorage()) {
+    throw new Error(
+      'Firebase Storage is not configured — photos cannot sync across browsers.',
+    )
+  }
+
+  onProgress?.(6)
+  const safeSlug = teamSlug.replace(/[^a-zA-Z0-9._-]/g, '_') || 'team'
+  const slot = `member-${memberIndex}`
+
+  // Compress first so large phone photos don't fail the Storage upload.
+  const attempts: Array<{ edge: number; quality: number }> = [
+    { edge: 720, quality: 0.78 },
+    { edge: 480, quality: 0.7 },
+    { edge: 320, quality: 0.62 },
+  ]
+
+  let lastErr: unknown
+  for (let i = 0; i < attempts.length; i++) {
+    const { edge, quality } = attempts[i]!
+    onProgress?.(10 + i * 12)
     try {
+      const compressed = await compressImageToDataUrl(file, edge, quality)
+      const blob = await (await fetch(compressed.url)).blob()
+      const jpeg = new File([blob], compressed.fileName, { type: 'image/jpeg' })
       await ensureStorageAuth()
-      onProgress?.(18)
-      const safeSlug = teamSlug.replace(/[^a-zA-Z0-9._-]/g, '_') || 'team'
       const media = await uploadEvidenceFile(
         `roster/${safeSlug}`,
-        `member-${memberIndex}`,
-        file,
-        (pct) => onProgress?.(18 + Math.round(pct * 0.8)),
+        slot,
+        jpeg,
+        (pct) => onProgress?.(40 + Math.round(pct * 0.55)),
       )
+      if (!/^https?:\/\//i.test(media.url)) {
+        throw new Error('Storage returned a non-https URL')
+      }
       onProgress?.(100)
       return media
     } catch (err) {
+      lastErr = err
       console.warn(
-        '[MFB] Roster Storage upload failed — using compressed inline image.',
+        `[MFB] Roster Storage upload attempt ${i + 1}/${attempts.length} failed`,
         err,
       )
     }
   }
 
-  onProgress?.(40)
-  const data = await compressImageToDataUrl(file)
-  onProgress?.(100)
-  return data
+  const detail =
+    lastErr instanceof Error ? lastErr.message : 'Storage upload failed'
+  throw new Error(
+    `Photo did not upload to the cloud (${detail}). Check Storage rules / network, then try again — local-only photos will not show on other browsers.`,
+  )
 }
 
 /** Upload a CCTV/video file to Firebase Storage and return a public download URL. */

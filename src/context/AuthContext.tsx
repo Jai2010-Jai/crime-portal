@@ -32,6 +32,7 @@ import {
 } from '../lib/firebase'
 import {
   getTeamOverride,
+  fetchTeamRosterOverride,
   subscribeRosterOverrides,
 } from '../lib/rosterStore'
 
@@ -66,12 +67,14 @@ function teamFromFirestoreData(
   }
 
   const membersRaw = Array.isArray(data.members) ? data.members : []
-  const members = membersRaw.map((m) => {
+  const members = membersRaw.map((m, i) => {
     const row = (m ?? {}) as Record<string, unknown>
+    const photo =
+      String(row.photo ?? '').trim() || local?.members[i]?.photo || ''
     return {
       realName: String(row.realName ?? ''),
       agentName: String(row.agentName ?? 'Agent Unknown'),
-      photo: String(row.photo ?? ''),
+      photo,
     }
   })
 
@@ -91,7 +94,9 @@ async function loadTeamProfile(
   slug: string,
   fallbackName: string,
 ): Promise<TeamProfile> {
-  const override = getTeamOverride(slug)
+  // Prefer live teamRoster (uploaded https portraits) over stale local cache.
+  const override =
+    (await fetchTeamRosterOverride(slug)) ?? getTeamOverride(slug)
   const local =
     findTeamBySlug(slug) ?? findTeamByName(fallbackName) ?? null
 
