@@ -825,21 +825,198 @@ function clearAllTeamLocalStorageKeys() {
   for (const key of doomed) localStorage.removeItem(key)
 }
 
+function isHttpsPhoto(url: string): boolean {
+  return /^https?:\/\//i.test(url.trim())
+}
+
+/** Union media maps so a stale empty local cache cannot wipe remote uploads. */
+function mergeAssetMaps(
+  a: Record<string, MediaAsset> | null | undefined,
+  b: Record<string, MediaAsset> | null | undefined,
+): Record<string, MediaAsset> {
+  const out: Record<string, MediaAsset> = { ...(a ?? {}) }
+  for (const [slot, asset] of Object.entries(b ?? {})) {
+    if (!asset?.url?.trim()) continue
+    const existing = out[slot]
+    if (!existing?.url?.trim()) {
+      out[slot] = asset
+      continue
+    }
+    const preferIncoming =
+      (isHttpsPhoto(asset.url) && !isHttpsPhoto(existing.url)) ||
+      parseTime(asset.uploadedAt) >= parseTime(existing.uploadedAt)
+    if (preferIncoming) out[slot] = asset
+  }
+  return out
+}
+
+function mergeModularEvidence(
+  a: ModularEvidence[] | null | undefined,
+  b: ModularEvidence[] | null | undefined,
+): ModularEvidence[] {
+  const map = new Map<string, ModularEvidence>()
+  for (const row of [...(a ?? []), ...(b ?? [])]) {
+    if (!row?.id) continue
+    map.set(row.id, row)
+  }
+  return Array.from(map.values())
+}
+
+function mergeRosterOverrideMaps(
+  base: Record<string, TeamProfile>,
+  incoming: Record<string, TeamProfile>,
+): Record<string, TeamProfile> {
+  const out: Record<string, TeamProfile> = { ...base }
+  for (const [slug, remote] of Object.entries(incoming)) {
+    const local = out[slug]
+    if (!local) {
+      out[slug] = remote
+      continue
+    }
+    const len = Math.max(local.members.length, remote.members.length)
+    const members: TeamMember[] = []
+    for (let i = 0; i < len; i++) {
+      const l = local.members[i]
+      const r = remote.members[i]
+      if (!r && l) {
+        members.push(l)
+        continue
+      }
+      if (!l && r) {
+        members.push(r)
+        continue
+      }
+      if (!l || !r) continue
+      const photo =
+        (isHttpsPhoto(r.photo) ? r.photo : '') ||
+        (isHttpsPhoto(l.photo) ? l.photo : '') ||
+        r.photo ||
+        l.photo ||
+        ''
+      members.push({
+        realName: r.realName || l.realName,
+        agentName: r.agentName || l.agentName,
+        photo,
+      })
+    }
+    out[slug] = {
+      id: remote.id || local.id,
+      name: remote.name || local.name,
+      slug: remote.slug || local.slug,
+      members,
+    }
+  }
+  return out
+}
+
+/** https (and relative) photos only — never shove base64 into investigation/global. */
+function rosterOverridesForGlobal(
+  map: Record<string, TeamProfile>,
+): Record<string, TeamProfile> {
+  const out: Record<string, TeamProfile> = {}
+  for (const [slug, profile] of Object.entries(map)) {
+    out[slug] = {
+      ...profile,
+      members: profile.members.map((m) => ({
+        ...m,
+        photo:
+          isHttpsPhoto(m.photo) || m.photo.startsWith('/')
+            ? m.photo
+            : '',
+      })),
+    }
+  }
+  return out
+}
+
+function readLocalRosterOverrides(): Record<string, TeamProfile> {
+  try {
+    const raw = localStorage.getItem('dd-roster-overrides')
+    if (!raw) return {}
+    return normalizeTeamRosterOverrides(JSON.parse(raw))
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Durable assets that must survive a global progress wipe.
+ * Merges Firestore + local cache + teamRoster collection so stale empty
+ * localStorage cannot erase uploaded pictures on reset.
+ */
+async function loadDurableAssets(current: GlobalInvestigationState): Promise<{
+  cctvMedia: Record<string, MediaAsset>
+  evidenceMedia: Record<string, MediaAsset>
+  modularEvidence: ModularEvidence[]
+  teamRosterOverrides: Record<string, TeamProfile>
+  resetEpoch: number
+}> {
+  let remote = defaultGlobalState()
+  if (canUseFirestore()) {
+    try {
+      const snap = await getDoc(doc(getDb(), 'investigation', 'global'))
+      if (snap.exists()) {
+        remote = normalizeGlobal(snap.data() as GlobalInvestigationState)
+      }
+    } catch {
+      /* keep defaults */
+    }
+  }
+
+  let rosterFromCollection: Record<string, TeamProfile> = {}
+  if (canUseFirestore()) {
+    try {
+      const snap = await getDocs(collection(getDb(), 'teamRoster'))
+      snap.forEach((row) => {
+        const data = row.data() as TeamProfile
+        rosterFromCollection[row.id] = {
+          id: String(data.id ?? row.id),
+          name: String(data.name ?? row.id).trim() || row.id,
+          slug: String(data.slug ?? row.id),
+          members: Array.isArray(data.members)
+            ? data.members.map((m) => normalizeTeamMemberRow(m))
+            : [],
+        }
+      })
+    } catch {
+      /* collection may be blocked — global/local still apply */
+    }
+  }
+
+  const roster = mergeRosterOverrideMaps(
+    mergeRosterOverrideMaps(
+      mergeRosterOverrideMaps(
+        remote.teamRosterOverrides ?? {},
+        current.teamRosterOverrides ?? {},
+      ),
+      readLocalRosterOverrides(),
+    ),
+    rosterFromCollection,
+  )
+
+  return {
+    cctvMedia: mergeAssetMaps(remote.cctvMedia, current.cctvMedia),
+    evidenceMedia: mergeAssetMaps(remote.evidenceMedia, current.evidenceMedia),
+    modularEvidence: mergeModularEvidence(
+      remote.modularEvidence,
+      current.modularEvidence,
+    ),
+    teamRosterOverrides: rosterOverridesForGlobal(roster),
+    resetEpoch: Math.max(remote.resetEpoch ?? 0, current.resetEpoch ?? 0),
+  }
+}
+
 /**
  * Full investigation progress wipe for every unit.
  * Clears: team stages/searches/keys/submissions/pins, crises, support,
  * CCTV + evidence unlocks, endgame phases / last transmission.
  * Keeps uploaded CCTV/evidence media URL library, modular evidence defs,
- * and live team roster overrides.
+ * and live team roster overrides (including member photos).
+ * Does NOT delete Firebase Storage files or the teamRoster collection.
  */
 export async function resetAllInvestigation(): Promise<void> {
   const current = await loadGlobalState()
-  const media = {
-    cctvMedia: current.cctvMedia ?? {},
-    evidenceMedia: current.evidenceMedia ?? {},
-    modularEvidence: current.modularEvidence ?? [],
-    teamRosterOverrides: current.teamRosterOverrides ?? {},
-  }
+  const durable = await loadDurableAssets(current)
 
   clearCrisisDismissFlags()
   clearEndgameLocalFlags()
@@ -847,8 +1024,11 @@ export async function resetAllInvestigation(): Promise<void> {
 
   const wiped: GlobalInvestigationState = {
     ...defaultGlobalState(),
-    ...media,
-    resetEpoch: (current.resetEpoch ?? 0) + 1,
+    cctvMedia: durable.cctvMedia,
+    evidenceMedia: durable.evidenceMedia,
+    modularEvidence: durable.modularEvidence,
+    teamRosterOverrides: durable.teamRosterOverrides,
+    resetEpoch: durable.resetEpoch + 1,
     crisisSeq: 0,
     endgamePhase: 'idle',
     lastTransmissionAt: null,
@@ -864,6 +1044,19 @@ export async function resetAllInvestigation(): Promise<void> {
     awaitRemote: true,
     silent: true,
   })
+
+  // Re-seed local roster cache from the preserved overrides (GLOBAL_KEY wipe
+  // must not leave the admin Roster tab looking empty after reload).
+  try {
+    if (Object.keys(durable.teamRosterOverrides).length) {
+      localStorage.setItem(
+        'dd-roster-overrides',
+        JSON.stringify(durable.teamRosterOverrides),
+      )
+    }
+  } catch {
+    /* quota — teamRoster collection / global mirror still hold photos */
+  }
 
   const slugs = new Set<string>(TEAM_ROSTER.map((t) => t.slug))
   slugs.add('guest')

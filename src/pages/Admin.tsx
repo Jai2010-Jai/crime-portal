@@ -569,10 +569,10 @@ export function Admin() {
             <header className="admin-card__head">
               <h2>Danger zone</h2>
               <p>
-                One-click global wipe of all investigation progress. Media URL
-                libraries are kept; unlocks, crises, support, endgame phases,
-                and every team’s case state are cleared and broadcast to
-                connected clients.
+                One-click global wipe of all investigation progress. Uploaded
+                CCTV / ID / evidence media and roster photos are kept; unlocks,
+                crises, support, endgame phases, and every team’s case state are
+                cleared and broadcast to connected clients.
               </p>
             </header>
             <div className="admin-card__body">
@@ -593,7 +593,8 @@ export function Admin() {
                   '• endgame / last transmission / containment phases',
                   '• unlocked CCTV and unlocked evidence',
                   '',
-                  'Uploaded CCTV / evidence media URLs are kept.',
+                  'Uploaded CCTV / evidence / ID media URLs are kept.',
+                  'Roster member photos and name edits are kept.',
                   'This cannot be undone. The console will reload so you can see a clean investigation.',
                 ].join('\n'),
               )
