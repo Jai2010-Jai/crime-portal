@@ -14,7 +14,7 @@ export const CASE = {
   unitName: 'Blackbox',
   unitId: 'MFB-16',
   incidentDate: '17 August 2026',
-  incidentSite: 'Riverside Hotel · Conference Suite 408',
+  incidentSite: 'Hotel Taj MG Road · Conference Suite 408',
   project: 'Project Aegis — Mathsis Labs',
 } as const
 
@@ -23,12 +23,12 @@ export const VICTIM = {
   age: 28,
   occupation: 'Lead Engineer, Mathsis Labs',
   affiliation: 'Project Aegis · Mathsis Labs',
-  discovered: '2026-08-17 · evening · Riverside Hotel',
-  location: 'Conference Suite 408 · Riverside Hotel',
+  discovered: '2026-08-17 · evening · Hotel Taj MG Road',
+  location: 'Conference Suite 408 · Hotel Taj MG Road',
   cause: 'Pending — homicide under active investigation',
   lastSeen: '2026-08-17 · 19:15 IST · Suite 408 access',
   caseNotes:
-    'Victim was central to Mathsis Labs’ classified Project Aegis. On 17 Aug 2026 he reserved Conference Suite 408 at Riverside Hotel after arranging an in-person meeting with former research partner Anaga. Hotel access logs place him at the suite at 19:15. Anaga exited at 19:31. An unknown individual entered the hotel at 19:35. Cause and perpetrator under MFB review.',
+    'Victim was central to Mathsis Labs’ classified Project Aegis. On 17 Aug 2026 he reserved Conference Suite 408 at Hotel Taj MG Road after arranging an in-person meeting with former research partner Teesha Maddeena Choudary. Hotel access logs place him at the suite at 19:15. Teesha exited at 19:31. An unknown individual entered the hotel at 19:35. Cause and perpetrator under MFB review.',
 } as const
 
 export type EvidenceType =
@@ -62,34 +62,34 @@ export interface EvidenceItem {
 export const EVIDENCE: EvidenceItem[] = [
   {
     id: 'EV-001',
-    title: 'Riverside Hotel Access Log',
+    title: 'Hotel Taj MG Road Access Log',
     type: 'archive',
     filename: 'EXHIBIT_H_SUITE_408_ACCESS.csv',
     collected: '2026-08-18T09:10:00+05:30',
-    source: 'Riverside Hotel Security',
+    source: 'Hotel Taj MG Road Security',
     custody: 'COC-DD-01',
     classification: 'RESTRICTED',
     summary:
-      '19:15 Suite 408 accessed on Aditya Pokuri reservation. Anaga enters 19:15, exits 19:31. Unknown individual enters hotel 19:35.',
+      '19:15 Suite 408 accessed on Aditya Pokuri reservation. Teesha enters 19:15, exits 19:31. Unknown individual enters hotel 19:35.',
     unlocked: true,
     tags: ['hotel', 'access', 'timeline'],
     detail: [
       '19:15 — Conference Suite 408 accessed using Aditya Pokuri’s active reservation.',
-      '19:15 — Anaga enters Suite 408 (Hotel CCTV).',
-      '19:31 — Anaga exits Suite 408.',
+      '19:15 — Teesha Maddeena Choudary enters Suite 408 (Hotel CCTV).',
+      '19:31 — Teesha exits Suite 408.',
       '19:32 — Lift camera captures former research partner leaving Level 4.',
-      '19:33 — Main lobby CCTV records Anaga exiting the hotel.',
+      '19:33 — Main lobby CCTV records Teesha exiting the hotel.',
       '19:35 — Unknown individual enters the hotel.',
-      'Investigator note: CCTV confirms Anaga had already left before the fatal incident.',
+      'Investigator note: CCTV confirms Teesha had already left before the fatal incident.',
     ],
   },
   {
     id: 'EV-002',
-    title: 'WA — Ramandan Vishwakarma',
+    title: 'WA — Ramanand Vishwakarma',
     type: 'chat',
-    filename: 'WA_RAMANDAN_VISHWAKARMA.txt',
+    filename: 'WA_RAMANAND_VISHWAKARMA.txt',
     collected: '2026-08-18T10:05:00+05:30',
-    source: 'Device extract — Ramandan',
+    source: 'Device extract — Ramanand',
     custody: 'COC-DD-02',
     classification: 'CONFIDENTIAL',
     summary:
@@ -105,11 +105,11 @@ export const EVIDENCE: EvidenceItem[] = [
   },
   {
     id: 'EV-003',
-    title: 'WA — Teesha Madina Chaudary',
+    title: 'WA — Anagha (Director of Finance)',
     type: 'chat',
-    filename: 'WA_TEESHA_FINANCE.txt',
+    filename: 'WA_ANAGHA_FINANCE.txt',
     collected: '2026-08-18T10:22:00+05:30',
-    source: 'Device extract — Finance Director',
+    source: 'Device extract — Director of Finance',
     custody: 'COC-DD-03',
     classification: 'CONFIDENTIAL',
     summary:
@@ -118,7 +118,7 @@ export const EVIDENCE: EvidenceItem[] = [
     tags: ['whatsapp', 'finance', 'aegis'],
     detail: [
       '08 Aug — Unauthorized ₹5 crore transfer challenged.',
-      'Aditya: “The project takes priority.” Teesha: “Company policy takes priority.”',
+      'Aditya: “The project takes priority.” Anagha: “Company policy takes priority.”',
       'Threat of Board report unless documentation by Monday.',
       '12 Aug follow-up after executive board meeting; one message deleted.',
     ],
@@ -164,22 +164,22 @@ export const EVIDENCE: EvidenceItem[] = [
   },
   {
     id: 'EV-006',
-    title: 'WA — Anaga (meeting arrange)',
+    title: 'WA — Teesha (meeting arrange)',
     type: 'chat',
-    filename: 'WA_ANAGA_MEETING.txt',
+    filename: 'WA_TEESHA_MEETING.txt',
     collected: '2026-08-18T11:20:00+05:30',
     source: 'Victim device extract',
     custody: 'COC-DD-06',
     classification: 'RESTRICTED',
     summary:
-      'Anaga requests in-person talk about Project Aegis. Sets Riverside Hotel Suite 408 at 7:15 PM.',
+      'Teesha requests in-person talk about Project Aegis. Sets Hotel Taj MG Road Suite 408 at 7:15 PM.',
     unlocked: true,
     tags: ['whatsapp', 'meeting', 'critical'],
     detail: [
-      '09 Aug — Anaga: “We need to talk… Project Aegis.”',
+      '09 Aug — Teesha: “We need to talk… Project Aegis.”',
       'Refuses text: “Not over text. We need to meet in person.”',
-      'Location: Riverside Hotel, Conference Suite 408, 7:15 PM.',
-      'Anaga: “I genuinely hope you listen this time.”',
+      'Location: Hotel Taj MG Road, Conference Suite 408, 7:15 PM.',
+      'Teesha: “I genuinely hope you listen this time.”',
     ],
   },
   {
@@ -211,12 +211,12 @@ export const EVIDENCE: EvidenceItem[] = [
     custody: 'COC-DD-08',
     classification: 'RESTRICTED',
     summary:
-      'Aggregated 17 Aug call histories for Ramandan, Teesha, Agrim, Monish. Multiple contacts with/about victim.',
+      'Aggregated 17 Aug call histories for Ramanand, Anagha, Agrim, Monish. Multiple contacts with/about victim.',
     unlocked: true,
     tags: ['cdr', 'timeline'],
     detail: [
-      'Ramandan — morning call with Aditya (01:12); evening family/friend traffic.',
-      'Teesha — Aditya calls 10:17 / 10:54; dinner reservation 18:34; Olive Garden trail.',
+      'Ramanand — morning call with Aditya (01:12); evening family/friend traffic.',
+      'Anagha — Aditya calls 10:17 / 10:54; dinner reservation 18:34; Olive Garden trail.',
       'Agrim — two attempts to Aditya 16:11 / 16:13; long evening call with Rohan Mehta.',
       'Monish — counsel calls; missed from Aditya 11:58; outbound no-answer 13:02.',
     ],
@@ -235,8 +235,8 @@ export const EVIDENCE: EvidenceItem[] = [
     unlocked: true,
     tags: ['browser', 'intent'],
     detail: [
-      'Ramandan searches promotion appeals + “Mathsis Labs news” / “Aditya Pokuri” after 21:00.',
-      'Teesha researches unauthorized fund transfers and board reporting.',
+      'Ramanand searches promotion appeals + “Mathsis Labs news” / “Aditya Pokuri” after 21:00.',
+      'Anagha researches unauthorized fund transfers and board reporting.',
       'Agrim researches deleted WhatsApp recovery and emotional cheating.',
       'Monish researches plagiarism / copyright litigation all day.',
     ],
@@ -347,7 +347,7 @@ export const SUSPECTS: Suspect[] = [
       'Active investigation into Project Aegis',
       'Extensive Mathsis research on devices',
       'No digital trail with victim — reconstruction difficult',
-      'Denies Riverside Hotel presence 17 Aug',
+      'Denies Hotel Taj MG Road presence 17 Aug',
     ],
     risk: 'moderate',
     phone: '+91-98xxx-3102',
@@ -355,7 +355,7 @@ export const SUSPECTS: Suspect[] = [
     unlockedSections: ['timeline', 'phone', 'evidence'],
     timeline: [
       { time: 'Day', event: 'Continues Mathsis / Aegis research' },
-      { time: 'Eve', event: 'Denies Riverside Hotel presence' },
+      { time: 'Eve', event: 'Denies Hotel Taj MG Road presence' },
       { time: '—', event: 'No recovered direct contact with victim' },
     ],
     phoneRecords: [
@@ -365,9 +365,9 @@ export const SUSPECTS: Suspect[] = [
   },
   {
     id: 'POI-02',
-    name: 'Ramandan Vishwakarma',
+    name: 'Ramanand Vishwakarma',
     alias: 'Former Best Friend',
-    portrait: '/portraits/poi-ramandan-vishwakarma.png',
+    portrait: '/portraits/poi-ramanand-vishwakarma.png',
     portraitInitials: 'RV',
     occupation: 'AI Research Engineer',
     employer: 'Seeking — post Mathsis contention',
@@ -389,9 +389,9 @@ export const SUSPECTS: Suspect[] = [
       idDoc: 'Aadhaar · ****-****-8821',
     },
     background:
-      'Close friend of Aditya for nearly six years until Project Aegis selection. Believes Aditya influenced HR so Ramandan was marked “unavailable.” July WhatsApp ends in betrayal language and a block. On 17 Aug morning Aditya called briefly. Browser history shows job hunting, promotion appeals, then late searches for Mathsis news and Aditya Pokuri. Claims he stayed home with family all evening.',
+      'Close friend of Aditya for nearly six years until Project Aegis selection. Believes Aditya influenced HR so Ramanand was marked “unavailable.” July WhatsApp ends in betrayal language and a block. On 17 Aug morning Aditya called briefly. Browser history shows job hunting, promotion appeals, then late searches for Mathsis news and Aditya Pokuri. Claims he stayed home with family all evening.',
     statement:
-      '“We were both being considered for Project Aegis. I was told I was unavailable — I never got a call. I believe Aditya had something to do with it. ‘Lose everything you stole’ meant his career, not a threat. He called me that morning. I never went to Riverside Hotel. I wanted an apology, not revenge.”',
+      '“We were both being considered for Project Aegis. I was told I was unavailable — I never got a call. I believe Aditya had something to do with it. ‘Lose everything you stole’ meant his career, not a threat. He called me that morning. I never went to Hotel Taj MG Road. I wanted an apology, not revenge.”',
     statementTaken:
       '2026-08-18 · MFB Statement · Insp. Hridayan Phukhan & Insp. Jai Abhinav',
     conflicts: [
@@ -402,7 +402,7 @@ export const SUSPECTS: Suspect[] = [
     ],
     risk: 'elevated',
     phone: '+91-98xxx-7741',
-    email: 'r.vishwakumar@mail.example',
+    email: 'r.vishwakarma@mail.example',
     unlockedSections: ['timeline', 'phone', 'evidence', 'deep'],
     timeline: [
       { time: '08:11', event: 'Incoming call from Aditya — 01:12' },
@@ -421,13 +421,13 @@ export const SUSPECTS: Suspect[] = [
   },
   {
     id: 'POI-03',
-    name: 'Teesha Madina Chaudary',
-    alias: 'Director of Finance',
-    portrait: '/portraits/poi-teesha-chaudary.png',
+    name: 'Teesha Maddeena Choudary',
+    alias: 'Former research partner',
+    portrait: '/portraits/poi-teesha-choudary.png',
     portraitInitials: 'TC',
-    occupation: 'Director of Finance',
-    employer: 'Mathsis Labs',
-    relationship: 'Professional · project budgets / audit',
+    occupation: 'Former research partner',
+    employer: 'Prior Mathsis / research circle',
+    relationship: 'Former research partner · arranged final meeting',
     vitals: {
       age: 41,
       sex: 'Female',
@@ -445,36 +445,32 @@ export const SUSPECTS: Suspect[] = [
       idDoc: 'Aadhaar · ****-****-1190',
     },
     background:
-      'Finance Director at Mathsis Labs for years overlapping Aditya’s tenure. Internal audit found ~₹5 crore redirected to Project Aegis without full authorization. Heated board confrontation 12 Aug. Chat shows threat to report to Board. Alibi: left office after 18:00, Olive Garden dinner — reservation, payment, CCTV claimed. Browser history dense with Companies Act / fraud reporting research.',
+      'Former research partner. On 09 Aug messaged Aditya insisting on an in-person discussion about Project Aegis — refused to continue over text. Set Hotel Taj MG Road Conference Suite 408 for 19:15 on 17 Aug. Exhibit H / CCTV: enters suite 19:15 with victim reservation, exits 19:31, leaves hotel by 19:33 — before unknown individual enters at 19:35. Critical timeline witness; cleared of presence during fatal window per CCTV note, but meeting setup remains central.',
     statement:
-      '“Approximately ₹5 crore had been redirected to Project Aegis without complete financial authorization. I recommended funding be frozen pending Board review. Voices were raised on 12 August — professionally. I did not threaten him with harm; I threatened a Board report. I was at dinner that evening. My responsibility was to protect Mathsis Labs and its shareholders.”',
+      'Meeting arranged to discuss Project Aegis in person. Hotel CCTV and access log show departure from Suite 408 at 19:31 and hotel exit by 19:33. Investigator note: Teesha had already left before the fatal incident occurred.',
     statementTaken:
-      '2026-08-18 · MFB Statement · Insp. Hridayan Phukhan & Insp. Jai Abhinav',
+      '2026-08-18 · Corroborated by Exhibit H · Insp. Hridayan Phukhan & Insp. Jai Abhinav',
     conflicts: [
-      '₹5 crore unauthorized Aegis transfer dispute',
-      'Heated board argument 12 Aug',
-      'Threatened Board report',
-      'Extensive fraud / governance search history 17 Aug',
+      'Arranged Suite 408 meeting about Project Aegis',
+      'Last confirmed person with victim in suite',
+      'Refused to discuss Aegis over text',
+      'Left 4 minutes before unknown entrant',
     ],
-    risk: 'elevated',
+    risk: 'moderate',
     phone: '+91-98xxx-5508',
-    email: 't.chaudary@mathsis.example',
+    email: 't.choudary@mail.example',
     unlockedSections: ['timeline', 'phone', 'evidence', 'deep'],
     timeline: [
-      { time: '10:17', event: 'Incoming call from Aditya — 01:48' },
-      { time: '10:54', event: 'Outgoing call to Aditya — 00:36' },
-      { time: '18:34', event: 'Restaurant reservation call' },
-      { time: '18:00+', event: 'Claims Olive Garden dinner alibi' },
-      { time: '20:58', event: 'Searches Mathsis / Aditya breaking news' },
+      { time: '09 Aug', event: 'Arranges Hotel Taj MG Road Suite 408 · 19:15' },
+      { time: '19:15', event: 'Enters Suite 408 with victim reservation' },
+      { time: '19:31', event: 'Exits Suite 408' },
+      { time: '19:33', event: 'Exits hotel lobby (CCTV)' },
+      { time: '19:35', event: 'Unknown individual enters hotel' },
     ],
     phoneRecords: [
-      { time: '08:32', dir: 'in', number: 'Board Chairman', dur: '06:41' },
-      { time: '10:17', dir: 'in', number: 'Aditya Pokuri', dur: '01:48' },
-      { time: '10:54', dir: 'out', number: 'Aditya Pokuri', dur: '00:36' },
-      { time: '17:56', dir: 'in', number: 'Board Chairman', dur: '09:11' },
-      { time: '18:34', dir: 'out', number: 'Restaurant Reservation', dur: '00:51' },
+      { time: '09 Aug', dir: 'out', number: 'Aditya Pokuri (WA)', dur: 'thread' },
     ],
-    evidenceLinks: ['EV-003', 'EV-008', 'EV-009', 'EV-ENC-01'],
+    evidenceLinks: ['EV-001', 'EV-006'],
   },
   {
     id: 'POI-04',
@@ -502,9 +498,9 @@ export const SUSPECTS: Suspect[] = [
       idDoc: 'Aadhaar · ****-****-6633',
     },
     background:
-      'Met Aditya through a fitness program ~2 years prior; friendship ended after Agrim discovered Aditya’s affair with his girlfriend. WhatsApp includes face-to-face threat language. On 17 Aug called Aditya twice (no answer, then 54s). Browser history: deleted WhatsApp recovery, emotional cheating, counselling. Claims evening phone call with friend Rohan Mehta as alibi; denies Riverside Hotel.',
+      'Met Aditya through a fitness program ~2 years prior; friendship ended after Agrim discovered Aditya’s affair with his girlfriend. WhatsApp includes face-to-face threat language. On 17 Aug called Aditya twice (no answer, then 54s). Browser history: deleted WhatsApp recovery, emotional cheating, counselling. Claims evening phone call with friend Rohan Mehta as alibi; denies Hotel Taj MG Road.',
     statement:
-      '“I found out Aditya had been having an affair with my girlfriend. I told him we’d settle things face to face if we ever met again — I was angry, not planning to hurt him. I called him for closure on 17 August. I never went to Riverside Hotel. Betrayal and murder are two very different things.”',
+      '“I found out Aditya had been having an affair with my girlfriend. I told him we’d settle things face to face if we ever met again — I was angry, not planning to hurt him. I called him for closure on 17 August. I never went to Hotel Taj MG Road. Betrayal and murder are two very different things.”',
     statementTaken:
       '2026-08-18 · MFB Statement · Insp. Hridayan Phukhan & Insp. Jai Abhinav',
     conflicts: [
@@ -521,7 +517,7 @@ export const SUSPECTS: Suspect[] = [
       { time: '16:11', event: 'Outgoing to Aditya — no answer' },
       { time: '16:13', event: 'Outgoing to Aditya — 00:54' },
       { time: '19:24', event: 'Long incoming call — Rohan Mehta 18:36' },
-      { time: 'Eve', event: 'Denies Riverside Hotel presence' },
+      { time: 'Eve', event: 'Denies Hotel Taj MG Road presence' },
     ],
     phoneRecords: [
       { time: '07:41', dir: 'in', number: 'Princess ❤', dur: '09:14' },
@@ -616,7 +612,7 @@ export const SUSPECTS: Suspect[] = [
     background:
       'Casual friend of Aditya. WhatsApp shows light banter about a “top secret” project and repeated invites to game night that Aditya declines for work. On 12 Aug sends supportive message about stress. No recovered threats, financial links, or hotel presence indicators. Retained as POI for proximity and knowledge of victim’s classified workload.',
     statement:
-      'No formal hostile statement on file. Chat corpus reflects friendship without confrontation. Subject not recorded at Riverside Hotel in Exhibit H window.',
+      'No formal hostile statement on file. Chat corpus reflects friendship without confrontation. Subject not recorded at Hotel Taj MG Road in Exhibit H window.',
     statementTaken: '2026-08-18 · Device extract only — interview pending',
     conflicts: [
       'Knew victim was under work stress',
@@ -639,13 +635,14 @@ export const SUSPECTS: Suspect[] = [
   },
   {
     id: 'POI-07',
-    name: 'Anaga',
-    alias: 'Former Research Partner',
-    portrait: '/portraits/poi-anaga.png',
+    name: 'Anagha',
+    alias: 'Director of Finance',
+    portrait: '/portraits/poi-anagha.png',
     portraitInitials: 'AN',
-    occupation: 'Former Research Partner',
-    employer: 'Prior Mathsis / research circle',
-    relationship: 'Former research partner · arranged final meeting',
+    occupation: 'Director of Finance',
+    employer: 'Mathsis Labs',
+    relationship:
+      'Director of Finance · Project Aegis funding trail · Listed contact: Makarand Suryakant Girawale — personal associate',
     vitals: {
       age: 30,
       sex: 'Female',
@@ -663,32 +660,36 @@ export const SUSPECTS: Suspect[] = [
       idDoc: 'Aadhaar · ****-****-5582',
     },
     background:
-      'Former research partner. On 09 Aug messaged Aditya insisting on an in-person discussion about Project Aegis — refused to continue over text. Set Riverside Hotel Conference Suite 408 for 19:15 on 17 Aug. Exhibit H / CCTV: enters suite 19:15 with victim reservation, exits 19:31, leaves hotel by 19:33 — before unknown individual enters at 19:35. Critical timeline witness; cleared of presence during fatal window per CCTV note, but meeting setup remains central.',
+      'Director of Finance at Mathsis Labs for years overlapping Aditya’s tenure. Civilian registry cross-index lists Makarand Suryakant Girawale as her emergency / next-of-kin contact (family friend) on a prior residential form — personal associate only; no operational link established. Internal audit found ~₹5 crore redirected to Project Aegis without full authorization. Heated board confrontation 12 Aug. Chat shows threat to report to Board. Alibi: left office after 18:00, Olive Garden dinner — reservation, payment, CCTV claimed. Browser history dense with Companies Act / fraud reporting research.',
     statement:
-      'Meeting arranged to discuss Project Aegis in person. Hotel CCTV and access log show departure from Suite 408 at 19:31 and hotel exit by 19:33. Investigator note: Anaga had already left before the fatal incident occurred.',
+      '“Approximately ₹5 crore had been redirected to Project Aegis without complete financial authorization. I recommended funding be frozen pending Board review. Voices were raised on 12 August — professionally. I did not threaten him with harm; I threatened a Board report. I was at dinner that evening. My responsibility was to protect Mathsis Labs and its shareholders.”',
     statementTaken:
-      '2026-08-18 · Corroborated by Exhibit H · Insp. Hridayan Phukhan & Insp. Jai Abhinav',
+      '2026-08-18 · MFB Statement · Insp. Hridayan Phukhan & Insp. Jai Abhinav',
     conflicts: [
-      'Arranged Suite 408 meeting about Project Aegis',
-      'Last confirmed person with victim in suite',
-      'Refused to discuss Aegis over text',
-      'Left 4 minutes before unknown entrant',
+      '₹5 crore unauthorized Aegis transfer dispute',
+      'Heated board argument 12 Aug',
+      'Threatened Board report',
+      'Extensive fraud / governance search history 17 Aug',
     ],
-    risk: 'moderate',
+    risk: 'elevated',
     phone: '+91-98xxx-8800',
-    email: 'anaga.research@mail.example',
+    email: 'anagha.finance@mathsis.example',
     unlockedSections: ['timeline', 'phone', 'evidence', 'deep'],
     timeline: [
-      { time: '09 Aug', event: 'Arranges Riverside Suite 408 · 19:15' },
-      { time: '19:15', event: 'Enters Suite 408 with victim reservation' },
-      { time: '19:31', event: 'Exits Suite 408' },
-      { time: '19:33', event: 'Exits hotel lobby (CCTV)' },
-      { time: '19:35', event: 'Unknown individual enters hotel' },
+      { time: '10:17', event: 'Incoming call from Aditya — 01:48' },
+      { time: '10:54', event: 'Outgoing call to Aditya — 00:36' },
+      { time: '18:34', event: 'Restaurant reservation call' },
+      { time: '18:00+', event: 'Claims Olive Garden dinner alibi' },
+      { time: '20:58', event: 'Searches Mathsis / Aditya breaking news' },
     ],
     phoneRecords: [
-      { time: '09 Aug', dir: 'out', number: 'Aditya Pokuri (WA)', dur: 'thread' },
+      { time: '08:32', dir: 'in', number: 'Board Chairman', dur: '06:41' },
+      { time: '10:17', dir: 'in', number: 'Aditya Pokuri', dur: '01:48' },
+      { time: '10:54', dir: 'out', number: 'Aditya Pokuri', dur: '00:36' },
+      { time: '17:56', dir: 'in', number: 'Board Chairman', dur: '09:11' },
+      { time: '18:34', dir: 'out', number: 'Restaurant Reservation', dur: '00:51' },
     ],
-    evidenceLinks: ['EV-001', 'EV-006'],
+    evidenceLinks: ['EV-003', 'EV-008', 'EV-009', 'EV-ENC-01'],
   },
 ]
 
@@ -705,7 +706,7 @@ export const TIMELINE: TimelineEvent[] = [
   {
     id: 'T-01',
     time: '2026-07-14 · evening',
-    title: 'Friendship rupture — Ramandan',
+    title: 'Friendship rupture — Ramanand',
     detail:
       'WhatsApp confrontation over Project Aegis selection; contact blocked after threat-adjacent message.',
     source: 'EV-002',
@@ -725,7 +726,7 @@ export const TIMELINE: TimelineEvent[] = [
     time: '2026-08-08',
     title: '₹5 crore transfer challenged',
     detail:
-      'Finance Director Teesha Madina Chaudary confronts Aditya over unauthorized R&D reallocation to Aegis.',
+      'Director of Finance Anagha confronts Aditya over unauthorized R&D reallocation to Aegis.',
     source: 'EV-003',
     severity: 'critical',
   },
@@ -741,9 +742,9 @@ export const TIMELINE: TimelineEvent[] = [
   {
     id: 'T-05',
     time: '2026-08-09',
-    title: 'Anaga sets hotel meeting',
+    title: 'Teesha sets hotel meeting',
     detail:
-      'Anaga insists on in-person talk about Project Aegis — Riverside Hotel Suite 408, 19:15.',
+      'Teesha insists on in-person talk about Project Aegis — Hotel Taj MG Road Suite 408, 19:15.',
     source: 'EV-006',
     severity: 'critical',
   },
@@ -761,15 +762,15 @@ export const TIMELINE: TimelineEvent[] = [
     time: '2026-08-12',
     title: 'Board clash + legal notice',
     detail:
-      'Heated executive board argument with Teesha. Monish receives civil legal notice — “This isn’t over.”',
+      'Heated executive board argument with Anagha. Monish receives civil legal notice — “This isn’t over.”',
     source: 'EV-003 / EV-005',
     severity: 'critical',
   },
   {
     id: 'T-08',
     time: '2026-08-17 · 08:11',
-    title: 'Morning call — Ramandan',
-    detail: 'Aditya calls Ramandan for 01:12. Ramandan: brief, unimportant.',
+    title: 'Morning call — Ramanand',
+    detail: 'Aditya calls Ramanand for 01:12. Ramanand: brief, unimportant.',
     source: 'EV-008',
     severity: 'notable',
   },
@@ -778,16 +779,16 @@ export const TIMELINE: TimelineEvent[] = [
     time: '2026-08-17 · 19:15',
     title: 'Suite 408 accessed',
     detail:
-      'Conference Suite 408 opened on Aditya Pokuri reservation. Anaga enters.',
+      'Conference Suite 408 opened on Aditya Pokuri reservation. Teesha enters.',
     source: 'EV-001',
     severity: 'critical',
   },
   {
     id: 'T-10',
     time: '2026-08-17 · 19:31–19:33',
-    title: 'Anaga departs hotel',
+    title: 'Teesha departs hotel',
     detail:
-      'Anaga exits suite, Level 4 lift, then main lobby. Cleared before fatal window per CCTV note.',
+      'Teesha exits suite, Level 4 lift, then main lobby. Cleared before fatal window per CCTV note.',
     source: 'EV-001',
     severity: 'critical',
   },
@@ -795,7 +796,7 @@ export const TIMELINE: TimelineEvent[] = [
     id: 'T-11',
     time: '2026-08-17 · 19:35',
     title: 'Unknown entrant',
-    detail: 'Unidentified individual enters Riverside Hotel.',
+    detail: 'Unidentified individual enters Hotel Taj MG Road.',
     source: 'EV-001',
     severity: 'critical',
   },
@@ -824,7 +825,7 @@ export const CRISIS_FEED: CrisisItem[] = [
     id: 'CF-01',
     time: '08:00',
     title: 'Case File Opened — DIGITAL DOOMSDAY',
-    body: 'DD-2026-0817 initialized. Homicide of Aditya Pokuri at Riverside Hotel under MFB Digital Evidence Division.',
+    body: 'DD-2026-0817 initialized. Homicide of Aditya Pokuri at Hotel Taj MG Road under MFB Digital Evidence Division.',
     code: 'NOTIF-SYS',
     priority: 'P1',
   },
@@ -832,7 +833,7 @@ export const CRISIS_FEED: CrisisItem[] = [
     id: 'CF-02',
     time: '09:10',
     title: 'Exhibit H Ingested',
-    body: 'Riverside Hotel access log + CCTV chain for Suite 408 logged as EV-001.',
+    body: 'Hotel Taj MG Road access log + CCTV chain for Suite 408 logged as EV-001.',
     code: 'HOT-408',
     priority: 'P1',
   },
@@ -840,7 +841,7 @@ export const CRISIS_FEED: CrisisItem[] = [
     id: 'CF-03',
     time: '10:05',
     title: 'WhatsApp Corpus Recovered',
-    body: 'POI chat extracts for Ramandan, Teesha, Agrim, Monish, Anaga, Neel Nikhil added to evidence board.',
+    body: 'POI chat extracts for Ramanand, Teesha, Agrim, Monish, Anagha, Neel Nikhil added to evidence board.',
     code: 'MOB-WA',
     priority: 'P1',
   },
@@ -848,7 +849,7 @@ export const CRISIS_FEED: CrisisItem[] = [
     id: 'CF-04',
     time: '11:00',
     title: 'Finance Trail Flagged',
-    body: '₹5 crore Project Aegis reallocation dispute escalated — Board / audit angle active.',
+    body: '₹5 crore Project Aegis reallocation dispute escalated — Board / audit angle active (Anagha / Director of Finance).',
     code: 'FIN-5CR',
     priority: 'P1',
   },
@@ -887,7 +888,7 @@ export const COMMUNICATIONS = [
     time: '2026-08-18 · 08:12',
     subject: 'DIGITAL DOOMSDAY — tasking',
     preview:
-      'Prioritize Suite 408 timeline, Anaga exit window, and identity of 19:35 entrant.',
+      'Prioritize Suite 408 timeline, Teesha exit window, and identity of 19:35 entrant.',
   },
   {
     id: 'COM-02',
@@ -897,12 +898,12 @@ export const COMMUNICATIONS = [
     time: '2026-08-18 · 09:40',
     subject: 'Project Aegis materials',
     preview:
-      'Encrypted Aegis brief produced under seal. Finance Director cooperation letter attached.',
+      'Encrypted Aegis brief produced under seal. Director of Finance (Anagha) cooperation letter attached.',
   },
   {
     id: 'COM-03',
     channel: 'Hotel Security',
-    from: 'Riverside Hotel SOC',
+    from: 'Hotel Taj MG Road SOC',
     to: 'MFB',
     time: '2026-08-18 · 10:15',
     subject: 'CCTV continuity — Level 4',
@@ -928,7 +929,7 @@ export const FORENSICS = [
     status: 'Complete',
     analyst: 'MFB Digital Trace',
     finding:
-      'Exhibit H hash-verified. Anaga exit at 19:31–19:33 precedes unknown entrant at 19:35.',
+      'Exhibit H hash-verified. Teesha exit at 19:31–19:33 precedes unknown entrant at 19:35.',
   },
   {
     id: 'FOR-02',
@@ -936,7 +937,7 @@ export const FORENSICS = [
     status: 'Complete',
     analyst: 'Unit 7 — Mobile',
     finding:
-      'Six POI threads + victim device meeting arrange with Anaga recovered. No direct chats with Abhinandan.',
+      'Six POI threads + victim device meeting arrange with Teesha recovered. No direct chats with Abhinandan.',
   },
   {
     id: 'FOR-03',
@@ -969,7 +970,7 @@ export const ACTIVITY = [
   {
     id: 'ACT-03',
     time: '11:20',
-    text: 'Anaga meeting thread recovered from victim device.',
+    text: 'Teesha meeting thread recovered from victim device.',
   },
   {
     id: 'ACT-04',

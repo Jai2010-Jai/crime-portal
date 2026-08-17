@@ -7,20 +7,17 @@ import { bumpTeamActivity } from '../lib/investigationStore'
 
 export function Submission() {
   const { team: authTeam } = useAuth()
-  const { team, advanceTo } = useInvestigation()
-  const [result, setResult] = useState<{
-    verified: boolean
-    score: number
-    notes: string[]
-    refId: string
-  } | null>(team.submission
-    ? {
-        verified: team.submission.verified,
-        score: team.submission.verified ? 100 : 50,
-        notes: [],
-        refId: `SUB-${CASE.id.split('-').pop()}`,
-      }
-    : null)
+  const { team, advanceTo, global } = useInvestigation()
+  const endgameLive =
+    (global.endgamePhase ?? 'idle') !== 'idle' &&
+    (global.endgamePhase ?? 'idle') !== 'last_transmission'
+
+  const alreadyFiled = Boolean(team.submission)
+  const [filed, setFiled] = useState(alreadyFiled)
+  const [refId] = useState(
+    () =>
+      `SUB-${CASE.id.split('-').pop()}-${Math.floor(1000 + Math.random() * 9000)}`,
+  )
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -30,9 +27,11 @@ export function Submission() {
     const where = String(fd.get('where') ?? '')
     const motive = String(fd.get('motive') ?? '')
     const evidence = String(fd.get('evidence') ?? '')
+    const projectAegis = String(fd.get('projectAegis') ?? '')
+    const truePurpose = String(fd.get('truePurpose') ?? '')
 
+    // Score silently for command — teams only see pending acknowledgement.
     const evalResult = evaluateFinalReport({ killerId, when, where, motive })
-    const refId = `SUB-${CASE.id.split('-').pop()}-${Math.floor(1000 + Math.random() * 9000)}`
 
     if (authTeam?.slug) {
       await bumpTeamActivity(authTeam.slug, {
@@ -42,13 +41,16 @@ export function Submission() {
           where,
           motive,
           evidence,
+          projectAegis,
+          truePurpose,
           verified: evalResult.verified,
+          pending: true,
           at: new Date().toISOString(),
         },
       })
     }
     await advanceTo('final')
-    setResult({ ...evalResult, refId })
+    setFiled(true)
   }
 
   return (
@@ -63,24 +65,22 @@ export function Submission() {
         <div className="page__head-meta">Form MFB-IR-12 · DIGITAL DOOMSDAY</div>
       </div>
 
-      {result ? (
+      {filed ? (
         <section className="win">
           <div className="win__title">Filing acknowledgement</div>
           <div className="win__body">
             <h2 className="search-result__title">
-              {result.verified
-                ? 'CASE RECONSTRUCTION: VERIFIED'
-                : 'CASE RECONSTRUCTION: INCOMPLETE'}
+              Accusation filed — awaiting AEGIS containment review.
             </h2>
             <table className="data data--compact">
               <tbody>
                 <tr>
-                  <th>Score</th>
-                  <td>{result.score}%</td>
+                  <th>Status</th>
+                  <td className="mono">PENDING · CONTAINMENT QUEUE</td>
                 </tr>
                 <tr>
                   <th>Receipt</th>
-                  <td className="mono">{result.refId}</td>
+                  <td className="mono">{refId}</td>
                 </tr>
                 <tr>
                   <th>Case</th>
@@ -88,18 +88,18 @@ export function Submission() {
                 </tr>
               </tbody>
             </table>
-            {result.notes.length > 0 ? (
-              <ol className="notes">
-                {result.notes.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ol>
-            ) : null}
+            <p className="hint" style={{ marginTop: 12 }}>
+              Verdict will not be released to field units until command initiates
+              FINAL AUTHORIZATION.
+              {endgameLive
+                ? ' Containment protocol is active — follow on-screen authorization.'
+                : ''}
+            </p>
             <div className="login-form__actions" style={{ marginTop: 12 }}>
               <button
                 type="button"
                 className="btn btn--secondary"
-                onClick={() => setResult(null)}
+                onClick={() => setFiled(false)}
               >
                 Amend report
               </button>
@@ -113,7 +113,11 @@ export function Submission() {
             <form className="entry-form" onSubmit={(e) => void onSubmit(e)}>
               <label>
                 <span>WHO — Who was responsible?</span>
-                <select name="killer" required defaultValue="">
+                <select
+                  name="killer"
+                  required
+                  defaultValue={team.submission?.killerId ?? ''}
+                >
                   <option value="" disabled>
                     — select POI —
                   </option>
@@ -126,19 +130,59 @@ export function Submission() {
               </label>
               <label>
                 <span>WHEN — Reconstructed timeline / fatal mark</span>
-                <input name="when" required placeholder="Enter reconstructed time" />
+                <input
+                  name="when"
+                  required
+                  placeholder="Enter reconstructed time"
+                  defaultValue={team.submission?.when ?? ''}
+                />
               </label>
               <label>
                 <span>WHERE — Critical locus</span>
-                <input name="where" required placeholder="Enter location" />
+                <input
+                  name="where"
+                  required
+                  placeholder="Enter location"
+                  defaultValue={team.submission?.where ?? ''}
+                />
               </label>
               <label>
                 <span>WHY — Motive</span>
-                <textarea name="motive" required rows={3} />
+                <textarea
+                  name="motive"
+                  required
+                  rows={3}
+                  defaultValue={team.submission?.motive ?? ''}
+                />
+              </label>
+              <label>
+                <span>WHAT WAS PROJECT AEGIS?</span>
+                <textarea
+                  name="projectAegis"
+                  required
+                  rows={3}
+                  placeholder="What was Project Aegis, and what was Mathsis really building?"
+                  defaultValue={team.submission?.projectAegis ?? ''}
+                />
+              </label>
+              <label>
+                <span>TRUE PURPOSE — Why was Aditya killed over it?</span>
+                <textarea
+                  name="truePurpose"
+                  required
+                  rows={3}
+                  placeholder="Connect Project Aegis to the motive and the killer"
+                  defaultValue={team.submission?.truePurpose ?? ''}
+                />
               </label>
               <label>
                 <span>EVIDENCE — 3 strongest pieces</span>
-                <textarea name="evidence" required rows={3} />
+                <textarea
+                  name="evidence"
+                  required
+                  rows={3}
+                  defaultValue={team.submission?.evidence ?? ''}
+                />
               </label>
               <div className="login-form__actions">
                 <button type="submit" className="btn">
@@ -149,9 +193,8 @@ export function Submission() {
                 </button>
               </div>
               <p className="hint">
-                System verifies reconstruction completeness against the forensic
-                chain. It will not print a spoiler verdict beyond verified /
-                incomplete.
+                Filing queues your accusation for AEGIS containment review. Field
+                units do not receive an immediate verified / incomplete verdict.
               </p>
             </form>
           </div>

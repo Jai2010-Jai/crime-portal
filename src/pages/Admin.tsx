@@ -4,6 +4,7 @@ import {
   CRISIS_DEFS,
   CCTV_SLOTS,
   EVIDENCE_MEDIA_SLOTS,
+  IDENTITY_RECORDS,
   STAGE_META,
   STAGE_ORDER,
   type CrisisId,
@@ -17,12 +18,14 @@ import {
 } from '../lib/cctvMedia'
 import {
   checkAdminPassword,
+  completeDoomsdayProtocol,
   forceTeamStage,
   isAdminAuthed,
   listAllTeamStates,
   removeModularEvidence,
   resetAllInvestigation,
   resetTeam,
+  resolveSupportRequest,
   setAdminAuthed,
   setCaseStatus,
   setCctvMedia,
@@ -33,19 +36,25 @@ import {
   toggleEvidenceUnlock,
   triggerCrisis,
   triggerCustomCrisis,
+  triggerEndgame,
+  triggerLastTransmission,
   upsertModularEvidence,
   type GlobalInvestigationState,
   type TeamInvestigationState,
   defaultGlobalState,
 } from '../lib/investigationStore'
 import { EVIDENCE } from '../data/case'
+import { MfbLogo } from '../components/MfbLogo'
+import { AdminRosterPanel } from '../components/AdminRosterPanel'
 
 type AdminTab =
   | 'overview'
   | 'crisis'
+  | 'support'
   | 'cctv'
   | 'media'
   | 'evidence'
+  | 'roster'
   | 'teams'
   | 'answers'
 
@@ -56,6 +65,8 @@ export function Admin() {
   const [tab, setTab] = useState<AdminTab>('overview')
   const [busyCrisis, setBusyCrisis] = useState<string | null>(null)
   const [crisisFlash, setCrisisFlash] = useState<string | null>(null)
+  const [busyEndgame, setBusyEndgame] = useState<string | null>(null)
+  const [endgameFlash, setEndgameFlash] = useState<string | null>(null)
   const [uploadBusy, setUploadBusy] = useState<string | null>(null)
   const [uploadPct, setUploadPct] = useState(0)
   const [uploadMsg, setUploadMsg] = useState<string | null>(null)
@@ -63,6 +74,8 @@ export function Admin() {
   const [evidenceUrlDrafts, setEvidenceUrlDrafts] = useState<
     Record<string, string>
   >({})
+  const [resetBusy, setResetBusy] = useState(false)
+  const [resetFlash, setResetFlash] = useState<string | null>(null)
   const [global, setGlobal] = useState<GlobalInvestigationState>(
     defaultGlobalState(),
   )
@@ -195,6 +208,7 @@ export function Admin() {
     return (
       <div className="admin-shell admin-shell--auth">
         <div className="admin-login">
+          <MfbLogo className="admin-login__seal" />
           <p className="admin-kicker">META FORENSICS BUREAU</p>
           <h1>Command Console</h1>
           <p className="admin-login__sub">
@@ -224,15 +238,23 @@ export function Admin() {
   const tabs: { id: AdminTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'crisis', label: 'Crisis' },
+    { id: 'support', label: 'Support' },
     { id: 'cctv', label: 'CCTV Upload' },
     { id: 'media', label: 'IDs / Audio / Files' },
     { id: 'evidence', label: 'Evidence' },
+    { id: 'roster', label: 'Roster' },
     { id: 'teams', label: 'Teams' },
     { id: 'answers', label: 'Answer Key' },
   ]
 
   const media = global.cctvMedia ?? {}
   const evidenceMedia = global.evidenceMedia ?? {}
+  const supportRequests = global.supportRequests ?? []
+  const openSupportCount = supportRequests.filter(
+    (r) => r.status === 'open',
+  ).length
+  const endgamePhase = global.endgamePhase ?? 'idle'
+  const filedAccusations = teams.filter((t) => t.submission)
 
   return (
     <div className="admin-shell">
@@ -250,6 +272,8 @@ export function Admin() {
             </strong>
             <span aria-hidden="true"> · </span>
             Active crises <strong>{global.activeCrises.length}</strong>
+            <span aria-hidden="true"> · </span>
+            Open support <strong>{openSupportCount}</strong>
           </p>
         </div>
         <button
@@ -279,10 +303,11 @@ export function Admin() {
 
       <div className="admin-content">
         {tab === 'overview' ? (
+          <>
           <section className="admin-card">
             <header className="admin-card__head">
               <h2>Investigation control</h2>
-              <p>Start, pause, or reset the live case for all units.</p>
+              <p>Start or pause the live case for all units.</p>
             </header>
             <div className="admin-card__body">
               <div className="admin-btn-row">
@@ -299,17 +324,6 @@ export function Admin() {
                   onClick={() => void setCaseStatus('paused')}
                 >
                   Pause case
-                </button>
-                <button
-                  type="button"
-                  className="btn btn--secondary"
-                  onClick={() => {
-                    if (confirm('Reset entire investigation for all teams?')) {
-                      void resetAllInvestigation().then(refreshTeams)
-                    }
-                  }}
-                >
-                  Reset all
                 </button>
               </div>
               <label className="admin-field">
@@ -340,7 +354,326 @@ export function Admin() {
                   <span>ID / audio / files</span>
                   <strong>{Object.keys(evidenceMedia).length}</strong>
                 </article>
+                <article>
+                  <span>Open support</span>
+                  <strong>{openSupportCount}</strong>
+                </article>
+                <article>
+                  <span>Endgame phase</span>
+                  <strong className="mono">{endgamePhase}</strong>
+                </article>
+                <article>
+                  <span>Accusations filed</span>
+                  <strong>{filedAccusations.length}</strong>
+                </article>
               </div>
+            </div>
+          </section>
+
+          {endgamePhase === 'doomsday_complete' ? (
+            <section className="admin-card admin-card--doomsday">
+              <header className="admin-card__head">
+                <h2>DOOMSDAY PROTOCOL COMPLETE</h2>
+                <p>
+                  Global finale finished
+                  {global.endgameCompletedAt
+                    ? ` · ${global.endgameCompletedAt}`
+                    : ''}
+                  .
+                </p>
+              </header>
+            </section>
+          ) : null}
+
+          <section className="admin-card">
+            <header className="admin-card__head">
+              <h2>Finale · Last Transmission / Endgame</h2>
+              <p>
+                After Crisis 4: fire LAST TRANSMISSION (global overlay with
+                Aditya&apos;s corrupted message). Units press ENTER ENDGAME on
+                that overlay — or use ENDGAME here. Units may file any answers;
+                full responses appear below. Use Force complete when you want
+                the shared finale cinematic.
+              </p>
+            </header>
+            <div className="admin-card__body">
+              {endgameFlash ? (
+                <p className="admin-flash">{endgameFlash}</p>
+              ) : null}
+              <p className="admin-muted mono">
+                Phase: {endgamePhase}
+                {global.lastTransmissionAt
+                  ? ` · LT ${global.lastTransmissionAt}`
+                  : ''}
+              </p>
+              <div className="admin-btn-row admin-btn-row--endgame">
+                <button
+                  type="button"
+                  className="btn admin-endgame-btn"
+                  disabled={busyEndgame !== null}
+                  onClick={() => {
+                    setBusyEndgame('lt')
+                    setEndgameFlash(null)
+                    void triggerLastTransmission()
+                      .then(() => {
+                        setEndgameFlash(
+                          'LAST TRANSMISSION LIVE · all units alerted',
+                        )
+                        void refreshTeams()
+                      })
+                      .catch((err: unknown) => {
+                        setEndgameFlash(
+                          `Failed: ${
+                            err instanceof Error ? err.message : 'unknown'
+                          }`,
+                        )
+                      })
+                      .finally(() => setBusyEndgame(null))
+                  }}
+                >
+                  {busyEndgame === 'lt'
+                    ? 'BROADCASTING…'
+                    : 'LAST TRANSMISSION'}
+                </button>
+                <button
+                  type="button"
+                  className="btn admin-endgame-btn admin-endgame-btn--danger"
+                  disabled={
+                    busyEndgame !== null ||
+                    endgamePhase === 'idle' ||
+                    endgamePhase === 'doomsday_complete'
+                  }
+                  onClick={() => {
+                    setBusyEndgame('end')
+                    setEndgameFlash(null)
+                    void triggerEndgame()
+                      .then(() => {
+                        setEndgameFlash(
+                          'ENDGAME LIVE · containment protocol on all units',
+                        )
+                        void refreshTeams()
+                      })
+                      .catch((err: unknown) => {
+                        setEndgameFlash(
+                          `Failed: ${
+                            err instanceof Error ? err.message : 'unknown'
+                          }`,
+                        )
+                      })
+                      .finally(() => setBusyEndgame(null))
+                  }}
+                >
+                  {busyEndgame === 'end' ? 'ARMING…' : 'ENDGAME'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  disabled={
+                    busyEndgame !== null ||
+                    endgamePhase === 'idle' ||
+                    endgamePhase === 'doomsday_complete'
+                  }
+                  onClick={() => {
+                    setBusyEndgame('force')
+                    setEndgameFlash(null)
+                    void completeDoomsdayProtocol()
+                      .then(() => {
+                        setEndgameFlash('DOOMSDAY PROTOCOL COMPLETE (forced)')
+                      })
+                      .catch((err: unknown) => {
+                        setEndgameFlash(
+                          `Failed: ${
+                            err instanceof Error ? err.message : 'unknown'
+                          }`,
+                        )
+                      })
+                      .finally(() => setBusyEndgame(null))
+                  }}
+                >
+                  Force complete
+                </button>
+              </div>
+
+              <div className="admin-divider" />
+              <h3 className="admin-subhead">
+                Team responses ({filedAccusations.length} filed)
+              </h3>
+              <p className="admin-muted">
+                Every unit&apos;s filed reconstruction — live. Teams are not shown
+                verified/wrong; match flags below are command-only.
+              </p>
+              {teams.length === 0 ? (
+                <p className="admin-muted">No team states loaded yet.</p>
+              ) : (
+                <ul className="admin-list admin-accusations">
+                  {teams.map((t) => {
+                    const s = t.submission
+                    return (
+                      <li key={t.teamSlug} className="admin-accusation">
+                        <div className="admin-accusation__head">
+                          <strong>{t.teamSlug}</strong>
+                          {s ? (
+                            <span className="admin-muted">
+                              {' '}
+                              · {s.pending === false ? 'FILED' : 'PENDING'}
+                              {s.verified
+                                ? ' · internal match'
+                                : ' · internal miss'}
+                              {s.at ? ` · ${s.at}` : ''}
+                            </span>
+                          ) : (
+                            <span className="admin-muted"> · no response yet</span>
+                          )}
+                        </div>
+                        {s ? (
+                          <dl className="admin-accusation__fields">
+                            <div>
+                              <dt>WHO</dt>
+                              <dd className="mono">{s.killerId || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>WHEN</dt>
+                              <dd>{s.when || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>WHERE</dt>
+                              <dd>{s.where || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>WHY / MOTIVE</dt>
+                              <dd>{s.motive || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>PROJECT AEGIS</dt>
+                              <dd>{s.projectAegis || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>TRUE PURPOSE</dt>
+                              <dd>{s.truePurpose || '—'}</dd>
+                            </div>
+                            <div>
+                              <dt>EVIDENCE</dt>
+                              <dd>{s.evidence || '—'}</dd>
+                            </div>
+                          </dl>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          <section className="admin-card admin-card--danger">
+            <header className="admin-card__head">
+              <h2>Danger zone</h2>
+              <p>
+                One-click global wipe of all investigation progress. Media URL
+                libraries are kept; unlocks, crises, support, endgame phases,
+                and every team’s case state are cleared and broadcast to
+                connected clients.
+              </p>
+            </header>
+            <div className="admin-card__body">
+              {resetFlash ? <p className="admin-flash">{resetFlash}</p> : null}
+          <button
+            type="button"
+            className="btn btn--danger"
+            disabled={resetBusy}
+            onClick={() => {
+              const ok = confirm(
+                [
+                  'DANGER — Reset everything globally?',
+                  '',
+                  'This wipes ALL team progress for the whole investigation:',
+                  '• stages, unlocked searches, registry hits',
+                  '• decrypted files, keys, timeline pins, submissions',
+                  '• crises, crisis history, support requests',
+                  '• endgame / last transmission / containment phases',
+                  '• unlocked CCTV and unlocked evidence',
+                  '',
+                  'Uploaded CCTV / evidence media URLs are kept.',
+                  'This cannot be undone. The console will reload so you can see a clean investigation.',
+                ].join('\n'),
+              )
+              if (!ok) return
+              setResetBusy(true)
+              setResetFlash(null)
+              void resetAllInvestigation()
+                .then(() => {
+                  window.location.reload()
+                })
+                .catch((err) => {
+                  console.error('[MFB] Global reset failed', err)
+                  setResetBusy(false)
+                  setResetFlash(
+                    err instanceof Error
+                      ? `Reset failed: ${err.message}`
+                      : 'Reset failed — check console / Firestore permissions.',
+                  )
+                  window.setTimeout(() => setResetFlash(null), 8000)
+                })
+            }}
+          >
+                {resetBusy ? 'Resetting…' : 'Reset everything globally'}
+              </button>
+            </div>
+          </section>
+          </>
+        ) : null}
+
+        {tab === 'support' ? (
+          <section className="admin-card">
+            <header className="admin-card__head">
+              <h2>Support channel</h2>
+              <p>
+                Live help requests from participant units. Mark resolved when
+                handled.
+              </p>
+            </header>
+            <div className="admin-card__body">
+              {supportRequests.length === 0 ? (
+                <p className="admin-muted">No support requests yet.</p>
+              ) : (
+                <ul className="admin-support-list">
+                  {supportRequests.map((r) => (
+                    <li
+                      key={r.id}
+                      className={`admin-support-item${
+                        r.status === 'resolved' ? ' is-resolved' : ''
+                      }`}
+                    >
+                      <div className="admin-support-item__meta">
+                        <span className="mono">{r.teamSlug}</span>
+                        <strong>{r.teamName}</strong>
+                        <span
+                          className={`admin-support-item__status mono${
+                            r.status === 'open' ? ' is-open' : ''
+                          }`}
+                        >
+                          {r.status.toUpperCase()}
+                        </span>
+                        <span className="admin-muted mono">{r.createdAt}</span>
+                      </div>
+                      <p className="admin-support-item__msg">{r.message}</p>
+                      {r.status === 'open' ? (
+                        <button
+                          type="button"
+                          className="btn btn--secondary"
+                          onClick={() => void resolveSupportRequest(r.id)}
+                        >
+                          Mark resolved
+                        </button>
+                      ) : r.resolvedAt ? (
+                        <p className="admin-muted mono">
+                          Resolved · {r.resolvedAt}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </section>
         ) : null}
@@ -411,6 +744,75 @@ export function Admin() {
                   ))}
                 </ul>
               )}
+
+              <div className="admin-divider" />
+
+              <h3 className="admin-subhead">Finale sequence</h3>
+              <p className="admin-muted">
+                After Crisis 4 — LAST TRANSMISSION (global overlay), then
+                ENDGAME (or units press ENTER ENDGAME on the LT overlay).
+              </p>
+              <div className="admin-btn-row admin-btn-row--endgame">
+                <button
+                  type="button"
+                  className="btn admin-endgame-btn"
+                  disabled={busyEndgame !== null}
+                  onClick={() => {
+                    setBusyEndgame('lt')
+                    setCrisisFlash(null)
+                    void triggerLastTransmission()
+                      .then(() => {
+                        setCrisisFlash(
+                          'LAST TRANSMISSION LIVE · all units alerted',
+                        )
+                      })
+                      .catch((err: unknown) => {
+                        setCrisisFlash(
+                          `Failed: ${
+                            err instanceof Error ? err.message : 'unknown'
+                          }`,
+                        )
+                      })
+                      .finally(() => setBusyEndgame(null))
+                  }}
+                >
+                  {busyEndgame === 'lt'
+                    ? 'BROADCASTING…'
+                    : 'LAST TRANSMISSION'}
+                </button>
+                <button
+                  type="button"
+                  className="btn admin-endgame-btn admin-endgame-btn--danger"
+                  disabled={
+                    busyEndgame !== null ||
+                    endgamePhase === 'idle' ||
+                    endgamePhase === 'doomsday_complete'
+                  }
+                  onClick={() => {
+                    setBusyEndgame('end')
+                    setCrisisFlash(null)
+                    void triggerEndgame()
+                      .then(() => {
+                        setCrisisFlash(
+                          'ENDGAME LIVE · containment on all units',
+                        )
+                      })
+                      .catch((err: unknown) => {
+                        setCrisisFlash(
+                          `Failed: ${
+                            err instanceof Error ? err.message : 'unknown'
+                          }`,
+                        )
+                      })
+                      .finally(() => setBusyEndgame(null))
+                  }}
+                >
+                  {busyEndgame === 'end' ? 'ARMING…' : 'ENDGAME'}
+                </button>
+              </div>
+              <p className="admin-muted mono" style={{ marginTop: 8 }}>
+                Phase: {endgamePhase}
+              </p>
 
               <div className="admin-divider" />
 
@@ -546,7 +948,22 @@ export function Admin() {
                           </div>
                         </div>
                       ) : (
-                        <p className="admin-muted">No media linked yet.</p>
+                        <div className="admin-cctv-preview">
+                          <div className="cctv-player">
+                            <span className="cctv-player__badge">
+                              LOCAL ARCHIVE
+                            </span>
+                            <video
+                              src={slot.placeholderSrc}
+                              controls
+                              preload="metadata"
+                            />
+                          </div>
+                          <p className="admin-muted mono">
+                            {slot.placeholderSrc}
+                            {' · local archive (admin upload overrides)'}
+                          </p>
+                        </div>
                       )}
 
                       <div className="admin-cctv-ingest">
@@ -601,9 +1018,9 @@ export function Admin() {
             <header className="admin-card__head">
               <h2>Identity cards · call audio · case files</h2>
               <p>
-                Upload Aadhaar-style ID images, the suspicious call MP3, dossier
-                photos, WhatsApp/CDR exports, and other packets. Paste a URL if
-                file upload is unavailable.
+                Upload ID-card extracts (defaults bundled under /identity/), the
+                suspicious call MP3, dossier photos, WhatsApp/CDR exports, and
+                other packets. Paste a URL if file upload is unavailable.
               </p>
             </header>
             <div className="admin-card__body">
@@ -621,6 +1038,11 @@ export function Admin() {
                   const isAudio = slot.kind === 'audio'
                   const isImage =
                     slot.kind === 'identity' || slot.kind === 'image'
+                  const defaultIdentitySrc =
+                    slot.kind === 'identity' && slot.linkedId
+                      ? IDENTITY_RECORDS.find((r) => r.id === slot.linkedId)
+                          ?.imageSrc
+                      : undefined
                   return (
                     <article key={slot.id} className="admin-cctv-card">
                       <div className="admin-cctv-card__top">
@@ -670,6 +1092,18 @@ export function Admin() {
                               Remove
                             </button>
                           </div>
+                        </div>
+                      ) : defaultIdentitySrc ? (
+                        <div className="admin-cctv-preview">
+                          <img
+                            src={defaultIdentitySrc}
+                            alt={slot.title}
+                            className="admin-media-img"
+                          />
+                          <p className="admin-muted mono">
+                            {defaultIdentitySrc} · bundled default (upload
+                            overrides)
+                          </p>
                         </div>
                       ) : (
                         <p className="admin-muted">No file linked yet.</p>
@@ -904,6 +1338,8 @@ export function Admin() {
           </>
         ) : null}
 
+        {tab === 'roster' ? <AdminRosterPanel /> : null}
+
         {tab === 'teams' ? (
           <section className="admin-card">
             <header className="admin-card__head">
@@ -917,6 +1353,7 @@ export function Admin() {
                     <th>Team</th>
                     <th>Stage</th>
                     <th>Searches</th>
+                    <th>Accusation</th>
                     <th>Last activity</th>
                     <th>Actions</th>
                   </tr>
@@ -929,6 +1366,11 @@ export function Admin() {
                         {STAGE_META[t.stage]?.index ?? '—'} · {t.stage}
                       </td>
                       <td>{t.searchCount}</td>
+                      <td className="mono">
+                        {t.submission
+                          ? `${t.submission.pending !== false ? 'PENDING' : 'FILED'} · ${t.submission.killerId}`
+                          : '—'}
+                      </td>
                       <td className="mono truncate">{t.lastActivity}</td>
                       <td>
                         <div className="admin-team-actions">
@@ -983,10 +1425,72 @@ export function Admin() {
                           Search <span className="mono">{step.search}</span>
                         </>
                       ) : null}
-                      {'admin' in step && step.admin ? (
-                        <>Admin: {step.admin}</>
+                      {'decode' in step &&
+                      step.decode &&
+                      !('crisis' in step && step.crisis) ? (
+                        <>
+                          Decode <span className="mono">{step.decode}</span>
+                        </>
                       ) : null}
-                      {'decrypt' in step && step.decrypt ? (
+                      {'admin' in step && step.admin ? (
+                        <>
+                          Admin: {step.admin}
+                          {'note' in step && step.note ? (
+                            <>
+                              <br />
+                              <span className="hint">{step.note}</span>
+                            </>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {'source' in step && step.source ? (
+                        <>
+                          Source: {step.source}
+                          {'binaryInMetadata' in step &&
+                          step.binaryInMetadata ? (
+                            <>
+                              <br />
+                              Binary in CCTV-02 Creator Tool metadata → decode →{' '}
+                              <span className="mono" style={{ wordBreak: 'break-all' }}>
+                                {step.binaryInMetadata}
+                              </span>
+                            </>
+                          ) : null}
+                          {'key' in step && step.key ? (
+                            <>
+                              {' '}
+                              · key{' '}
+                              <span className="mono">{step.key}</span>
+                            </>
+                          ) : null}
+                          {'acceptAlso' in step && step.acceptAlso ? (
+                            <>
+                              {' '}
+                              (also{' '}
+                              <span className="mono">
+                                {step.acceptAlso.join(' · ')}
+                              </span>
+                              )
+                            </>
+                          ) : null}
+                          {'decrypt' in step && step.decrypt ? (
+                            <>
+                              {' '}
+                              → decrypt{' '}
+                              <span className="mono">{step.decrypt}</span>
+                            </>
+                          ) : null}
+                          {'note' in step && step.note ? (
+                            <>
+                              <br />
+                              <span className="hint">{step.note}</span>
+                            </>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {'decrypt' in step &&
+                      step.decrypt &&
+                      !('source' in step && step.source) ? (
                         <>
                           Decrypt <span className="mono">{step.decrypt}</span>
                           {'keys' in step && step.keys ? (
@@ -1000,8 +1504,87 @@ export function Admin() {
                           ) : null}
                         </>
                       ) : null}
+                      {'gate' in step && step.gate ? (
+                        <>
+                          Gate <span className="mono">{step.gate}</span>
+                          {'location' in step && step.location
+                            ? ` · ${step.location}`
+                            : null}
+                          {'subject' in step && step.subject ? (
+                            <> · {step.subject}</>
+                          ) : null}
+                          {'key' in step && step.key ? (
+                            <>
+                              {' '}
+                              · key{' '}
+                              <span className="mono">{step.key}</span>
+                            </>
+                          ) : null}
+                          {'acceptAlso' in step && step.acceptAlso ? (
+                            <>
+                              {' '}
+                              (also{' '}
+                              <span className="mono">
+                                {step.acceptAlso.join(' · ')}
+                              </span>
+                              )
+                            </>
+                          ) : null}
+                        </>
+                      ) : null}
+                      {'crisis' in step && step.crisis ? (
+                        <>
+                          Crisis <span className="mono">{step.crisis}</span>
+                          {'evidence' in step && step.evidence ? (
+                            <>
+                              {' '}
+                              · <span className="mono">{step.evidence}</span>
+                            </>
+                          ) : null}
+                          {'location' in step && step.location
+                            ? ` · ${step.location}`
+                            : null}
+                          {'decode' in step && step.decode ? (
+                            <>
+                              <br />
+                              Decode <span className="mono">{step.decode}</span>
+                            </>
+                          ) : null}
+                          {'field' in step && step.field ? (
+                            <>
+                              <br />
+                              Field <span className="mono">{step.field}</span>
+                            </>
+                          ) : null}
+                          {'key' in step && step.key ? (
+                            <>
+                              {' '}
+                              · enter{' '}
+                              <span className="mono">{step.key}</span>
+                            </>
+                          ) : null}
+                          {'acceptAlso' in step && step.acceptAlso ? (
+                            <>
+                              {' '}
+                              (also{' '}
+                              <span className="mono">
+                                {step.acceptAlso.join(' · ')}
+                              </span>
+                              )
+                            </>
+                          ) : null}
+                          {'note' in step && step.note ? (
+                            <>
+                              <br />
+                              <span className="hint">{step.note}</span>
+                            </>
+                          ) : null}
+                        </>
+                      ) : null}
                     </div>
-                    <p className="admin-muted">→ {step.unlocks}</p>
+                    {'unlocks' in step && step.unlocks ? (
+                      <p className="admin-muted">→ {step.unlocks}</p>
+                    ) : null}
                   </li>
                 ))}
               </ol>

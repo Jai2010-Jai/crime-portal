@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Atmosphere } from './components/Atmosphere'
 import { CrisisOverlay } from './components/CrisisOverlay'
+import { EndgameOverlay } from './components/EndgameOverlay'
 import { Layout } from './components/Layout'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { InvestigationProvider } from './context/InvestigationContext'
@@ -8,14 +9,13 @@ import { Admin } from './pages/Admin'
 import { Communications } from './pages/Communications'
 import { CrisisFeed } from './pages/CrisisFeed'
 import { Dashboard } from './pages/Dashboard'
-import { Evidence } from './pages/Evidence'
 import { Forensics } from './pages/Forensics'
 import { Login } from './pages/Login'
 import { SearchTerminal } from './pages/SearchTerminal'
 import { SecurePortal } from './pages/SecurePortal'
 import { Submission } from './pages/Submission'
+import { Registry } from './pages/Registry'
 import { Suspects } from './pages/Suspects'
-import { Timeline } from './pages/Timeline'
 import { Welcome } from './pages/Welcome'
 import type { ReactNode } from 'react'
 
@@ -32,8 +32,9 @@ export default function App() {
       <InvestigationProvider>
         <BrowserRouter>
           <Atmosphere />
-          {/* Global crisis overlay — every route, every screen */}
+          {/* Global crisis + finale overlays — every route, every screen */}
           <CrisisOverlay />
+          <EndgameOverlay />
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/admin" element={<Admin />} />
@@ -56,10 +57,9 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="search" element={<SearchTerminal />} />
               <Route path="portal" element={<SecurePortal />} />
-              <Route path="evidence" element={<Evidence />} />
               <Route path="suspects" element={<Suspects />} />
+              <Route path="registry" element={<Registry />} />
               <Route path="communications" element={<Communications />} />
-              <Route path="timeline" element={<Timeline />} />
               <Route path="forensics" element={<Forensics />} />
               <Route path="crisis" element={<CrisisFeed />} />
               <Route path="submit" element={<Submission />} />

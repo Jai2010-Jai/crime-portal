@@ -13,7 +13,7 @@ export interface TeamProfile {
   members: TeamMember[]
 }
 
-/** 19 investigation units — seeded from roster. */
+/** Investigation units — seeded from roster. */
 export const TEAM_ROSTER: TeamProfile[] = [
   {
     id: "team-trace",
@@ -225,14 +225,58 @@ export const TEAM_ROSTER: TeamProfile[] = [
     ],
   },
   {
-    id: "team-test",
-    name: "TEAM-TEST",
-    slug: "team-test",
+    id: "team-test-1",
+    name: "TEAM-TEST-1",
+    slug: "team-test-1",
     members: [
-      { realName: "Test Agent One", agentName: "Agent TEST-1", photo: "/teams/team-prism/member-1.svg" },
-      { realName: "Test Agent Two", agentName: "Agent TEST-2", photo: "/teams/team-prism/member-2.svg" },
-      { realName: "Test Agent Three", agentName: "Agent TEST-3", photo: "/teams/team-prism/member-3.svg" },
-      { realName: "Test Agent Four", agentName: "Agent TEST-4", photo: "/teams/team-prism/member-4.svg" },
+      { realName: "Aisha Verma", agentName: "Agent NIGHTWIRE", photo: "/teams/team-prism/member-1.svg" },
+      { realName: "Rohan Mehta", agentName: "Agent CIPHER", photo: "/teams/team-prism/member-2.svg" },
+      { realName: "Neha Kapoor", agentName: "Agent SHADOWFOX", photo: "/teams/team-prism/member-3.svg" },
+      { realName: "Kabir Shah", agentName: "Agent IRONVEIL", photo: "/teams/team-prism/member-4.svg" },
+    ],
+  },
+  {
+    id: "team-test-2",
+    name: "TEAM-TEST-2",
+    slug: "team-test-2",
+    members: [
+      { realName: "Maya Iyer", agentName: "Agent GHOSTLINE", photo: "/teams/team-cipher/member-1.svg" },
+      { realName: "Arjun Nair", agentName: "Agent RAVENLOCK", photo: "/teams/team-cipher/member-2.png" },
+      { realName: "Diya Banerjee", agentName: "Agent SILENTAXE", photo: "/teams/team-cipher/member-3.png" },
+      { realName: "Vihaan Rao", agentName: "Agent COLDSIGNAL", photo: "/teams/team-cipher/member-4.png" },
+    ],
+  },
+  {
+    id: "team-test-3",
+    name: "TEAM-TEST-3",
+    slug: "team-test-3",
+    members: [
+      { realName: "Sara Khan", agentName: "Agent BLACKTRACE", photo: "/teams/team-frame/member-1.svg" },
+      { realName: "Dev Patel", agentName: "Agent REDVECTOR", photo: "/teams/team-frame/member-2.jpeg" },
+      { realName: "Ananya Joshi", agentName: "Agent NULLPOINT", photo: "/teams/team-frame/member-3.png" },
+      { realName: "Ishaan Malik", agentName: "Agent ASHPROTOCOL", photo: "/teams/team-frame/member-4.png" },
+    ],
+  },
+  {
+    id: "team-test-4",
+    name: "TEAM-TEST-4",
+    slug: "team-test-4",
+    members: [
+      { realName: "Zara Hussain", agentName: "Agent VOXKNIFE", photo: "/teams/team-orbit/member-2.svg" },
+      { realName: "Reyansh Gupta", agentName: "Agent GLASSHOUND", photo: "/teams/team-sector/member-2.svg" },
+      { realName: "Kiara Das", agentName: "Agent STORMARCHIVE", photo: "/teams/team-parallax/member-3.svg" },
+      { realName: "Aarav Pillai", agentName: "Agent QUIETBLADE", photo: "/teams/team-prism/member-1.svg" },
+    ],
+  },
+  {
+    id: "team-xation",
+    name: "TEAM-XATION",
+    slug: "team-xation",
+    members: [
+      { realName: "Vennalla Polana", agentName: "Agent NIGHTVEIL", photo: "/teams/team-xation/member-1.jpg" },
+      { realName: "Siri Polana", agentName: "Agent ECHOLOCK", photo: "/teams/team-xation/member-2.jpg" },
+      { realName: "Jyothi Kothinti", agentName: "Agent SOLTRACE", photo: "/teams/team-xation/member-3.jpg" },
+      { realName: "Arjun Mahadev", agentName: "Agent IRONRAVEN", photo: "/teams/team-xation/member-4.jpg" },
     ],
   },
 ]
@@ -246,16 +290,165 @@ export function findTeamBySlug(slug: string): TeamProfile | undefined {
   return TEAM_ROSTER.find((t) => t.slug === slug)
 }
 
-/** Demo password for local UI work only (VITE_USE_DEMO_AUTH=true). */
-export const DEMO_PASSWORD = 'TRACE-2026'
+/** Normalize a member row from admin / Firestore / local storage. */
+export function normalizeTeamMember(
+  raw: Partial<TeamMember> | null | undefined,
+  fallbackPhoto = '',
+): TeamMember {
+  const row = raw ?? {}
+  return {
+    realName: String(row.realName ?? '').trim(),
+    agentName: String(row.agentName ?? 'Agent Unknown').trim() || 'Agent Unknown',
+    photo: String(row.photo ?? fallbackPhoto).trim(),
+  }
+}
 
-/** Fake test unit — works on production without Firebase seed. */
-export const TEST_TEAM_NAME = 'TEAM-TEST'
-export const TEST_PASSWORD = 'TEST-2026'
+/** Apply a live roster override on top of the bundled seed profile. */
+export function mergeTeamProfile(
+  base: TeamProfile,
+  override?: Partial<TeamProfile> | null,
+): TeamProfile {
+  if (!override) return base
+  const membersRaw = Array.isArray(override.members) ? override.members : null
+  return {
+    id: String(override.id ?? base.id),
+    name: String(override.name ?? base.name).trim() || base.name,
+    slug: String(override.slug ?? base.slug),
+    members: membersRaw
+      ? membersRaw.map((m, i) =>
+          normalizeTeamMember(m, base.members[i]?.photo ?? ''),
+        )
+      : base.members,
+  }
+}
+
+/**
+ * Full roster for admin / welcome: bundled teams + live overrides.
+ * Override-only slugs (not in seed) are appended.
+ */
+export function resolveTeamRoster(
+  overrides?: Record<string, TeamProfile> | null,
+): TeamProfile[] {
+  const map = overrides && typeof overrides === 'object' ? overrides : {}
+  const seen = new Set<string>()
+  const out: TeamProfile[] = []
+  for (const base of TEAM_ROSTER) {
+    seen.add(base.slug)
+    out.push(mergeTeamProfile(base, map[base.slug]))
+  }
+  for (const [slug, profile] of Object.entries(map)) {
+    if (seen.has(slug) || !profile) continue
+    out.push(
+      mergeTeamProfile(
+        {
+          id: slug,
+          name: profile.name || slug,
+          slug,
+          members: [],
+        },
+        profile,
+      ),
+    )
+  }
+  return out
+}
+
+export function resolveTeamBySlug(
+  slug: string,
+  overrides?: Record<string, TeamProfile> | null,
+): TeamProfile | undefined {
+  return resolveTeamRoster(overrides).find((t) => t.slug === slug)
+}
+
+/**
+ * Per-team access keys (demo auth + local directory).
+ * Team name is case-insensitive; password match is case-insensitive.
+ */
+export const TEAM_ACCESS_KEYS: Record<string, string> = {
+  'TEAM-TRACE': 'TRC-4827',
+  'TEAM-VECTOR': 'VEC-9136',
+  'TEAM-NEXUS': 'NXS-2741',
+  'TEAM-GRID': 'GRD-6508',
+  'TEAM-SIGNAL': 'SGN-3815',
+  'TEAM-ARCHIVE': 'ARC-7294',
+  'TEAM-PROXY': 'PRX-5163',
+  'TEAM-CIPHER': 'CPR-8472',
+  'TEAM-FRAME': 'FRM-2938',
+  'TEAM-PULSE': 'PLS-6047',
+  'TEAM-INDEX': 'IDX-1759',
+  'TEAM-NODE': 'NDE-4386',
+  'TEAM-SHIFT': 'SFT-8215',
+  'TEAM-SECTOR': 'SEC-3674',
+  'TEAM-ORBIT': 'ORB-9502',
+  'TEAM-STATIC': 'STC-7148',
+  'TEAM-PARALLAX': 'PRL-2865',
+  'TEAM-AXIS': 'AXS-5931',
+  'TEAM-PRISM': 'PRS-4068',
+}
+
+/** @deprecated Prefer TEAM_ACCESS_KEYS — kept for older UI hints. */
+export const DEMO_PASSWORD = TEAM_ACCESS_KEYS['TEAM-TRACE']
+
+export function checkTeamAccessKey(
+  teamName: string,
+  password: string,
+): boolean {
+  const name = teamName.trim().toUpperCase()
+  const pass = password.trim().toUpperCase()
+  const expected = TEAM_ACCESS_KEYS[name]
+  return Boolean(expected) && expected.toUpperCase() === pass
+}
+
+/**
+ * Fake test units — work with or without Firebase seed.
+ * Team name is case-insensitive; password match is case-insensitive.
+ */
+export const TEST_ACCOUNTS = [
+  {
+    name: 'TEAM-TEST-1',
+    password: 'TEST1-2026',
+    label: 'Alpha QA cell',
+    members: ['Aisha Verma', 'Rohan Mehta', 'Neha Kapoor', 'Kabir Shah'],
+  },
+  {
+    name: 'TEAM-TEST-2',
+    password: 'TEST2-2026',
+    label: 'Bravo QA cell',
+    members: ['Maya Iyer', 'Arjun Nair', 'Diya Banerjee', 'Vihaan Rao'],
+  },
+  {
+    name: 'TEAM-TEST-3',
+    password: 'TEST3-2026',
+    label: 'Charlie QA cell',
+    members: ['Sara Khan', 'Dev Patel', 'Ananya Joshi', 'Ishaan Malik'],
+  },
+  {
+    name: 'TEAM-TEST-4',
+    password: 'TEST4-2026',
+    label: 'Delta QA cell',
+    members: ['Zara Hussain', 'Reyansh Gupta', 'Kiara Das', 'Aarav Pillai'],
+  },
+  {
+    name: 'TEAM-XATION',
+    password: 'XAT-2026',
+    label: 'Xation cell',
+    members: [
+      'Vennalla Polana',
+      'Siri Polana',
+      'Jyothi Kothinti',
+      'Arjun Mahadev',
+    ],
+  },
+] as const
+
+/** Convenience aliases pointing at TEAM-TEST-1 */
+export const TEST_TEAM_NAME = 'TEAM-TEST-1'
+export const TEST_PASSWORD = 'TEST1-2026'
 
 export function isTestAccount(teamName: string, password: string): boolean {
-  return (
-    teamName.trim().toUpperCase() === TEST_TEAM_NAME &&
-    password.trim().toUpperCase() === TEST_PASSWORD
+  const name = teamName.trim().toUpperCase()
+  const pass = password.trim().toUpperCase()
+  return TEST_ACCOUNTS.some(
+    (a) => a.name === name && a.password.toUpperCase() === pass,
   )
 }

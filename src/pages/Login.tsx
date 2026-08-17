@@ -2,88 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { CASE, VICTIM } from '../data/case'
 import { useAuth } from '../context/AuthContext'
-import { useDemoAuth } from '../lib/firebase'
-import { DEMO_PASSWORD } from '../data/teams'
-
-function BureauSeal({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 200 200"
-      role="img"
-      aria-label="Meta Forensics Bureau seal"
-    >
-      <circle cx="100" cy="100" r="96" fill="#0a0a0a" />
-      <circle
-        cx="100"
-        cy="100"
-        r="88"
-        fill="none"
-        stroke="#c5a073"
-        strokeWidth="1.25"
-      />
-      <circle
-        cx="100"
-        cy="100"
-        r="78"
-        fill="none"
-        stroke="#a88455"
-        strokeWidth="0.6"
-        strokeDasharray="2 3"
-      />
-      <path
-        d="M100 28 L104 42 L100 40 L96 42 Z"
-        fill="#c5a073"
-      />
-      <path
-        d="M52 118 C62 88, 78 72, 100 68 C122 72, 138 88, 148 118"
-        fill="none"
-        stroke="#c5a073"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M58 118 Q48 132 54 148"
-        fill="none"
-        stroke="#c5a073"
-        strokeWidth="1.2"
-      />
-      <path
-        d="M142 118 Q152 132 146 148"
-        fill="none"
-        stroke="#c5a073"
-        strokeWidth="1.2"
-      />
-      <rect x="86" y="74" width="28" height="52" fill="#c5a073" />
-      <rect x="82" y="70" width="36" height="6" fill="#c5a073" />
-      <rect x="90" y="80" width="5" height="18" fill="#0a0a0a" />
-      <rect x="98" y="80" width="5" height="18" fill="#0a0a0a" />
-      <rect x="106" y="80" width="5" height="18" fill="#0a0a0a" />
-      <rect x="84" y="126" width="32" height="5" fill="#c5a073" />
-      <text
-        x="100"
-        y="158"
-        textAnchor="middle"
-        fill="#c5a073"
-        fontSize="7.5"
-        letterSpacing="1.6"
-        fontFamily="IBM Plex Mono, monospace"
-      >
-        META FORENSICS BUREAU
-      </text>
-      <text
-        x="100"
-        y="172"
-        textAnchor="middle"
-        fill="#a88455"
-        fontSize="6"
-        letterSpacing="1.2"
-        fontFamily="IBM Plex Mono, monospace"
-      >
-        EST. 2024 · MFB
-      </text>
-    </svg>
-  )
-}
+import { MfbLogo } from '../components/MfbLogo'
 
 function Fingerprint({ className }: { className?: string }) {
   return (
@@ -135,7 +54,7 @@ export function Login() {
 
       <header className="mfb-login__top">
         <div className="mfb-login__brand">
-          <BureauSeal className="mfb-login__brand-seal" />
+          <MfbLogo className="mfb-login__brand-seal" decorative />
           <div>
             <strong>META FORENSICS BUREAU</strong>
             <span>Digital Evidence Division</span>
@@ -200,7 +119,7 @@ export function Login() {
             <span>SECURE NETWORK NODE: MFB-HQ</span>
           </div>
 
-          <BureauSeal className="mfb-login__seal" />
+          <MfbLogo className="mfb-login__seal" />
 
           <dl className="mfb-login__meta mfb-login__meta--right">
             <div>
@@ -226,7 +145,7 @@ export function Login() {
         <p className="mfb-login__division">DIGITAL EVIDENCE DIVISION</p>
         <p className="mfb-login__lede">
           Active case <span className="mono">{CASE.codename}</span> — homicide of{' '}
-          {VICTIM.name} at Riverside Hotel, linked to Mathsis Labs / Project Aegis.
+          {VICTIM.name} at Hotel Taj MG Road, linked to Mathsis Labs / Project Aegis.
           Digital evidence division access only. Unauthorized disclosure is a federal
           offense.
         </p>
@@ -270,15 +189,9 @@ export function Login() {
               <button type="submit" className="mfb-login__submit">
                 [ ACCESS SECURE PORTAL → ]
               </button>
-              {useDemoAuth ? (
-                <p className="mfb-login__hint">
-                  Demo mode: TEAM-01 … TEAM-19 / {DEMO_PASSWORD}
-                </p>
-              ) : (
-                <p className="mfb-login__hint">
-                  Enter your assigned team designation and access key.
-                </p>
-              )}
+              <p className="mfb-login__hint">
+                Enter your assigned team designation and access key.
+              </p>
             </>
           )}
         </form>

@@ -1,11 +1,16 @@
 import { Link } from 'react-router-dom'
+import { VictimLaptopPortalControl } from '../components/VictimLaptopPortalControl'
 import { useInvestigation } from '../context/InvestigationContext'
-import { EXTERNAL_EVIDENCE, hasReachedStage } from '../data/investigation'
+import {
+  hasReachedStage,
+  isVictimLaptopUnlocked,
+} from '../data/investigation'
 
 export function SecurePortal() {
-  const { effectiveStage, advanceTo, hasCrisis } = useInvestigation()
+  const { effectiveStage, advanceTo, hasCrisis, team } = useInvestigation()
   const granted = hasReachedStage(effectiveStage, 'qr')
   const laptopLive = hasCrisis('crisis_laptop')
+  const laptopPortalOpen = isVictimLaptopUnlocked(team)
 
   return (
     <div className="page">
@@ -38,21 +43,14 @@ export function SecurePortal() {
             <h2>CASE: POKURI-17</h2>
             <div className="block-label">DIGITAL DEVICE EVIDENCE</div>
             <p>
-              {laptopLive
-                ? 'STATUS: LAPTOP EXTRACT RELEASED — forensic workstation online.'
-                : 'STATUS: RECOVERY PENDING — awaiting crisis desk release of victim device extract.'}
+              {!laptopLive
+                ? 'STATUS: RECOVERY PENDING — awaiting crisis desk release of victim device extract.'
+                : laptopPortalOpen
+                  ? 'STATUS: LAPTOP EXTRACT RELEASED — forensic workstation online.'
+                  : 'STATUS: DEVICE RECOVERED — portal sealed until journal extract clears on Search Terminal / Forensics.'}
             </p>
             <div className="login-form__actions">
-              {laptopLive ? (
-                <a
-                  className="btn"
-                  href={EXTERNAL_EVIDENCE.victimLaptop.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  OPEN VICTIM LAPTOP
-                </a>
-              ) : null}
+              {laptopLive ? <VictimLaptopPortalControl /> : null}
               <button
                 type="button"
                 className="btn btn--secondary"

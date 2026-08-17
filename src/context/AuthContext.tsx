@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -14,10 +15,11 @@ import {
 } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import {
-  DEMO_PASSWORD,
+  checkTeamAccessKey,
   findTeamByName,
   findTeamBySlug,
   isTestAccount,
+  mergeTeamProfile,
   type TeamProfile,
 } from '../data/teams'
 import {
@@ -28,6 +30,10 @@ import {
   teamEmailFromSlug,
   useDemoAuth,
 } from '../lib/firebase'
+import {
+  getTeamOverride,
+  subscribeRosterOverrides,
+} from '../lib/rosterStore'
 
 interface AuthContextValue {
   authenticated: boolean
@@ -77,22 +83,27 @@ function teamFromFirestoreData(
   }
 }
 
+function withOverride(profile: TeamProfile, override?: TeamProfile): TeamProfile {
+  return override ? mergeTeamProfile(profile, override) : profile
+}
+
 async function loadTeamProfile(
   slug: string,
   fallbackName: string,
 ): Promise<TeamProfile> {
+  const override = getTeamOverride(slug)
   const local =
     findTeamBySlug(slug) ?? findTeamByName(fallbackName) ?? null
 
   if (useDemoAuth || !isFirebaseConfigured()) {
-    return (
+    const base =
       local ?? {
         id: slug,
         name: fallbackName,
         slug,
         members: [],
       }
-    )
+    return withOverride(base, override)
   }
 
   try {
@@ -103,21 +114,21 @@ async function loadTeamProfile(
         snap.data() as Record<string, unknown>,
         fallbackName,
       )
-      // Prefer local roster if Firestore doc has no members yet
-      if (fromFs.members.length) return fromFs
+      const base = fromFs.members.length ? fromFs : (local ?? fromFs)
+      return withOverride(base, override)
     }
   } catch {
     // fall through to local
   }
 
-  return (
+  const base =
     local ?? {
       id: slug,
       name: fallbackName,
       slug,
       members: [],
     }
-  )
+  return withOverride(base, override)
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -125,11 +136,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authorizing, setAuthorizing] = useState(false)
   const [ready, setReady] = useState(false)
   const [team, setTeam] = useState<TeamProfile | null>(null)
+  const teamSlugRef = useRef<string | null>(null)
+
+  // Live-apply admin roster edits to the signed-in unit without re-login.
+  useEffect(() => {
+    return subscribeRosterOverrides((overrides) => {
+      const slug = teamSlugRef.current
+      if (!slug) return
+      setTeam((prev) => {
+        if (!prev || prev.slug !== slug) return prev
+        const base = findTeamBySlug(slug) ?? prev
+        const next = withOverride(base, overrides[slug])
+        if (
+          next.name === prev.name &&
+          next.members.length === prev.members.length &&
+          next.members.every(
+            (m, i) =>
+              m.realName === prev.members[i]?.realName &&
+              m.agentName === prev.members[i]?.agentName &&
+              m.photo === prev.members[i]?.photo,
+          )
+        ) {
+          return prev
+        }
+        return next
+      })
+    })
+  }, [])
 
   useEffect(() => {
     if (useDemoAuth || !isFirebaseConfigured()) {
       const slug = sessionStorage.getItem(SESSION_KEY)
       if (slug) {
+        teamSlugRef.current = slug
         void loadTeamProfile(slug, slug).then((profile) => {
           setTeam(profile)
           setAuthenticated(true)
@@ -147,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!next) {
           setAuthenticated(false)
           setTeam(null)
+          teamSlugRef.current = null
           sessionStorage.removeItem(SESSION_KEY)
           setReady(true)
           return
@@ -155,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           sessionStorage.getItem(SESSION_KEY) ||
           next.email?.split('@')[0] ||
           'unknown'
+        teamSlugRef.current = slug
         const profile = await loadTeamProfile(slug, slug)
         setTeam(profile)
         setAuthenticated(true)
@@ -171,11 +212,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const local = findTeamByName(trimmed)
       const slug = local?.slug ?? slugifyTeamName(trimmed)
 
-      // Fake test unit — always allowed (no Firebase account required)
       if (isTestAccount(trimmed, password) && local) {
         await new Promise((r) => setTimeout(r, 400))
         const profile = await loadTeamProfile(slug, local.name)
         sessionStorage.setItem(SESSION_KEY, slug)
+        teamSlugRef.current = slug
         setTeam(profile)
         setAuthenticated(true)
         return true
@@ -183,11 +224,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (useDemoAuth || !isFirebaseConfigured()) {
         await new Promise((r) => setTimeout(r, 900))
-        const ok =
-          Boolean(local) && password.trim().toUpperCase() === DEMO_PASSWORD
+        const ok = Boolean(local) && checkTeamAccessKey(trimmed, password)
         if (!ok) return false
         const profile = await loadTeamProfile(slug, local?.name ?? trimmed)
         sessionStorage.setItem(SESSION_KEY, slug)
+        teamSlugRef.current = slug
         setTeam(profile)
         setAuthenticated(true)
         return true
@@ -197,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await signInWithEmailAndPassword(getFirebaseAuth(), email, password)
       const profile = await loadTeamProfile(slug, local?.name ?? trimmed)
       sessionStorage.setItem(SESSION_KEY, slug)
+      teamSlugRef.current = slug
       setTeam(profile)
       setAuthenticated(true)
       return true
@@ -209,6 +251,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     sessionStorage.removeItem(SESSION_KEY)
+    teamSlugRef.current = null
     setTeam(null)
     setAuthenticated(false)
     if (!useDemoAuth && isFirebaseConfigured()) {

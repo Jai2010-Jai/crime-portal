@@ -9,18 +9,22 @@ import {
 } from 'react'
 import {
   hasReachedStage,
+  KNOWN_CRISIS_IDS,
   maxStage,
+  type CrisisId,
   type StageId,
 } from '../data/investigation'
 import { runSearch, type SearchOutcome } from '../lib/investigationEngine'
 import {
   bumpTeamActivity,
   dismissCrisisForTeam,
-  getGuestDismissedCrisisIds,
+  isAdminAuthed,
+  isCrisisDismissedLocal,
   loadTeamState,
   patchGlobal,
   subscribeGlobal,
   subscribeTeam,
+  INVESTIGATION_BUS,
   type ActiveCrisis,
   type GlobalInvestigationState,
   type TeamInvestigationState,
@@ -39,10 +43,16 @@ interface InvestigationContextValue {
   casePaused: boolean
   search: (query: string) => Promise<SearchOutcome>
   advanceTo: (stage: StageId) => Promise<void>
-  markDecrypted: (fileId: string, keys?: string[]) => Promise<void>
+  markDecrypted: (
+    fileId: string | string[],
+    keys?: string[],
+  ) => Promise<void>
   addDiscoveredKey: (key: string) => Promise<void>
+  recordRegistryHit: (recordId: string) => Promise<void>
   dismissCrisis: () => Promise<void>
   pinTimeline: (eventId: string) => Promise<void>
+  saveInvestigationNote: (text: string) => Promise<void>
+  removeInvestigationNote: (id: string) => Promise<void>
   unlockCctvFromFinalArchive: () => Promise<void>
   isEvidenceUnlocked: (evidenceId: string, tags?: string[]) => boolean
   isCctvUnlocked: (cctvId: string) => boolean
@@ -68,7 +78,20 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsub = subscribeGlobal(setGlobal)
-    return unsub
+    // Other tabs receive reset via BroadcastChannel (sender is not notified).
+    let bc: BroadcastChannel | null = null
+    try {
+      bc = new BroadcastChannel(INVESTIGATION_BUS)
+      bc.onmessage = (ev) => {
+        if (ev.data?.reset) window.location.reload()
+      }
+    } catch {
+      /* ignore */
+    }
+    return () => {
+      unsub()
+      bc?.close()
+    }
   }, [])
 
   useEffect(() => {
@@ -82,7 +105,10 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
       setTeam(state)
       setReady(true)
     })
-    void loadTeamState(slug).then(setTeam)
+    void loadTeamState(slug).then((state) => {
+      setTeam(state)
+      setReady(true)
+    })
     return unsub
   }, [authenticated, slug])
 
@@ -92,15 +118,17 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
   }, [team.stage, global.globalStageFloor])
 
   const activeCrisis = useMemo(() => {
-    const guestDismissed = getGuestDismissedCrisisIds()
+    // Teams always; admin can preview the same live overlay after broadcast
+    if (!authenticated && !isAdminAuthed()) return null
     return (
       global.activeCrises.find((c) => {
-        if (guestDismissed.includes(c.id)) return false
+        const token = c.broadcastId || `${c.id}:${c.triggeredAt}`
+        if (isCrisisDismissedLocal(token)) return false
         if (slug && (c.dismissedBy ?? []).includes(slug)) return false
         return true
       }) ?? null
     )
-  }, [global.activeCrises, slug, dismissTick])
+  }, [authenticated, global.activeCrises, slug, dismissTick])
 
   const advanceTo = useCallback(
     async (stage: StageId) => {
@@ -117,8 +145,8 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
     async (query: string) => {
       const fired = global.crisisHistory
         .map((c) => c.id)
-        .filter((id): id is import('../data/investigation').CrisisId =>
-          ['crisis_laptop', 'crisis_call', 'crisis_smartwatch'].includes(id),
+        .filter((id): id is CrisisId =>
+          (KNOWN_CRISIS_IDS as readonly string[]).includes(id),
         )
       const outcome = runSearch(
         query,
@@ -126,6 +154,7 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
         global.modularEvidence,
         fired,
         team.unlockedSearchIds,
+        team.decryptedFiles,
       )
       if (!slug) return outcome
 
@@ -184,16 +213,18 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
       team.searchCount,
       team.unlockedSearchIds,
       team.discoveredKeys,
+      team.decryptedFiles,
       team.stage,
     ],
   )
 
   const markDecrypted = useCallback(
-    async (fileId: string, keys: string[] = []) => {
+    async (fileId: string | string[], keys: string[] = []) => {
       if (!slug) return
+      const ids = Array.isArray(fileId) ? fileId : [fileId]
       const updated = await bumpTeamActivity(slug, {
         decryptedFiles: Array.from(
-          new Set([...team.decryptedFiles, fileId]),
+          new Set([...team.decryptedFiles, ...ids]),
         ),
         discoveredKeys: Array.from(
           new Set([...team.discoveredKeys, ...keys]),
@@ -217,9 +248,26 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
     [slug, team.discoveredKeys],
   )
 
+  const recordRegistryHit = useCallback(
+    async (recordId: string) => {
+      if (!slug || !recordId) return
+      const hits = team.registryHits ?? []
+      if (hits.includes(recordId)) return
+      const updated = await bumpTeamActivity(slug, {
+        registryHits: Array.from(new Set([...hits, recordId])),
+      })
+      setTeam(updated)
+    },
+    [slug, team.registryHits],
+  )
+
   const dismissCrisis = useCallback(async () => {
     if (!activeCrisis) return
-    await dismissCrisisForTeam(activeCrisis.id, slug ?? 'guest')
+    await dismissCrisisForTeam(
+      activeCrisis.id,
+      slug ?? 'guest',
+      activeCrisis.broadcastId,
+    )
     setDismissTick((n) => n + 1)
   }, [slug, activeCrisis])
 
@@ -232,6 +280,36 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
       setTeam(updated)
     },
     [slug, team.timelinePins],
+  )
+
+  const saveInvestigationNote = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim()
+      if (!slug || !trimmed) return
+      const entry = {
+        id: `note-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        text: trimmed,
+        at: new Date().toISOString(),
+      }
+      const existing = team.investigationNotes ?? []
+      const updated = await bumpTeamActivity(slug, {
+        investigationNotes: [...existing, entry],
+      })
+      setTeam(updated)
+    },
+    [slug, team.investigationNotes],
+  )
+
+  const removeInvestigationNote = useCallback(
+    async (id: string) => {
+      if (!slug) return
+      const existing = team.investigationNotes ?? []
+      const updated = await bumpTeamActivity(slug, {
+        investigationNotes: existing.filter((n) => n.id !== id),
+      })
+      setTeam(updated)
+    },
+    [slug, team.investigationNotes],
   )
 
   const unlockCctvFromFinalArchive = useCallback(async () => {
@@ -251,8 +329,10 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
   }, [global.unlockedCctv, slug, team.stage, team.decryptedFiles])
 
   const hasCrisis = useCallback(
-    (id: string) => global.crisisHistory.some((c) => c.id === id),
-    [global.crisisHistory],
+    (id: string) =>
+      global.crisisHistory.some((c) => c.id === id) ||
+      global.activeCrises.some((c) => c.id === id),
+    [global.crisisHistory, global.activeCrises],
   )
 
   const isEvidenceUnlocked = useCallback(
@@ -264,9 +344,10 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
         return hasReachedStage(effectiveStage, 'bank')
       }
 
-      // Encrypted Aegis brief — after financial decrypt path or admin
+      // Encrypted identity brief — after CCTV metadata decrypt or legacy Aegis
       if (evidenceId === 'EV-ENC-01') {
         return (
+          team.decryptedFiles.includes('DEVICE_ID_EXTRACT') ||
           team.decryptedFiles.includes('AEGIS_FIN_408') ||
           hasReachedStage(effectiveStage, 'encrypted')
         )
@@ -309,8 +390,11 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
       advanceTo,
       markDecrypted,
       addDiscoveredKey,
+      recordRegistryHit,
       dismissCrisis,
       pinTimeline,
+      saveInvestigationNote,
+      removeInvestigationNote,
       unlockCctvFromFinalArchive,
       isEvidenceUnlocked,
       isCctvUnlocked,
@@ -326,8 +410,11 @@ export function InvestigationProvider({ children }: { children: ReactNode }) {
       advanceTo,
       markDecrypted,
       addDiscoveredKey,
+      recordRegistryHit,
       dismissCrisis,
       pinTimeline,
+      saveInvestigationNote,
+      removeInvestigationNote,
       unlockCctvFromFinalArchive,
       isEvidenceUnlocked,
       isCctvUnlocked,

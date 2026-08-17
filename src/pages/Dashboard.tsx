@@ -1,21 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CASE, EVIDENCE, SUSPECTS, TIMELINE, VICTIM } from '../data/case'
-import { EXTERNAL_EVIDENCE, STAGE_META } from '../data/investigation'
+import { CASE, EVIDENCE, SUSPECTS } from '../data/case'
+import { STAGE_META } from '../data/investigation'
+import { VictimLaptopPortalControl } from '../components/VictimLaptopPortalControl'
 import { useInvestigation } from '../context/InvestigationContext'
-
-const TASKS_INIT = [
-  { id: 't1', label: 'Identify the location shown in Evidence 001', done: false },
-  { id: 't2', label: 'Survey 360° surroundings of the verified site', done: false },
-  { id: 't3', label: 'Trace Project Aegis financial references', done: false },
-  { id: 't4', label: 'Identify 19:35 unknown hotel entrant', done: false },
-  { id: 't5', label: 'File final case reconstruction', done: false },
-]
 
 const NOTES = [
   'Victim: Aditya Pokuri — Mathsis Labs / Project Aegis.',
-  'Anaga exits Suite 408 at 19:31; unknown entrant at 19:35.',
-  '₹5 crore unauthorized Aegis transfer — Teesha Madina Chaudary.',
+  'Teesha exits Suite 408 at 19:31; unknown entrant at 19:35.',
+  '₹5 crore unauthorized Aegis transfer — Anagha (Director of Finance).',
   'No direct digital contact recovered between Abhinandan Paul and victim.',
 ]
 
@@ -63,11 +56,19 @@ function Fingerprint() {
 }
 
 export function Dashboard() {
-  const [tasks, setTasks] = useState(TASKS_INIT)
   const [note, setNote] = useState('')
   const [expandedPoi, setExpandedPoi] = useState<string | null>(null)
-  const { effectiveStage, isEvidenceUnlocked, team, casePaused, hasCrisis } =
-    useInvestigation()
+  const {
+    effectiveStage,
+    isEvidenceUnlocked,
+    team,
+    casePaused,
+    hasCrisis,
+    saveInvestigationNote,
+    removeInvestigationNote,
+  } = useInvestigation()
+  const [noteBusy, setNoteBusy] = useState(false)
+  const [noteFlash, setNoteFlash] = useState<string | null>(null)
   const stageMeta = STAGE_META[effectiveStage]
   const laptopLive = hasCrisis('crisis_laptop')
   const board = EVIDENCE.slice(0, 10)
@@ -109,14 +110,7 @@ export function Dashboard() {
               OPEN SEARCH TERMINAL
             </Link>
             {laptopLive ? (
-              <a
-                className="btn btn--secondary"
-                href={EXTERNAL_EVIDENCE.victimLaptop.url}
-                target="_blank"
-                rel="noreferrer"
-              >
-                OPEN VICTIM LAPTOP
-              </a>
+              <VictimLaptopPortalControl className="btn btn--secondary" />
             ) : null}
           </div>
         </div>
@@ -130,35 +124,15 @@ export function Dashboard() {
             <div className="dash-hero__bar">
               <i style={{ width: `${recovered}%` }} />
             </div>
-            <p className="dash-hero__stamp">17 AUG 2026 · RIVERSIDE HOTEL</p>
+            <p className="dash-hero__stamp">17 AUG 2026 · HOTEL TAJ MG ROAD</p>
           </div>
         </div>
       </section>
 
       <div className="dash-grid">
-        <section className="panel dash-timeline">
-          <header className="panel__head">
-            <h2>Case Timeline</h2>
-            <Link to="/timeline">OPEN</Link>
-          </header>
-          <ol className="timeline-list">
-            {TIMELINE.slice(0, 6).map((item) => (
-              <li key={item.id}>
-                <span className="timeline-list__mark" data-sev={item.severity} />
-                <div>
-                  <time>{item.time}</time>
-                  <strong>{item.title}</strong>
-                  <p>{item.detail}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
-
         <section className="panel dash-evidence">
           <header className="panel__head">
             <h2>Evidence Board</h2>
-            <Link to="/evidence">VIEW ALL</Link>
           </header>
           <div className="ev-board">
             {board.map((ev, i) => {
@@ -228,95 +202,54 @@ export function Dashboard() {
           </ul>
         </section>
 
-        <section className="panel dash-map">
-          <header className="panel__head">
-            <h2>Relationship Map</h2>
-          </header>
-          <div className="rel-map">
-            <svg viewBox="0 0 360 200" className="rel-map__svg" aria-hidden="true">
-              <line x1="180" y1="100" x2="70" y2="40" className="rel-map__line is-direct" />
-              <line x1="180" y1="100" x2="290" y2="45" className="rel-map__line is-direct" />
-              <line x1="180" y1="100" x2="60" y2="160" className="rel-map__line is-indirect" />
-              <line x1="180" y1="100" x2="300" y2="155" className="rel-map__line is-conflict" />
-              <line x1="180" y1="100" x2="180" y2="30" className="rel-map__line is-indirect" />
-              <circle cx="180" cy="100" r="28" className="rel-map__node is-victim" />
-              <text x="180" y="97" textAnchor="middle" className="rel-map__label">
-                VICTIM
-              </text>
-              <text x="180" y="110" textAnchor="middle" className="rel-map__sub">
-                {VICTIM.name}
-              </text>
-              {[
-                [70, 40, 'POI'],
-                [290, 45, 'POI'],
-                [60, 160, 'POI'],
-                [300, 155, 'POI'],
-                [180, 30, 'POI'],
-              ].map(([x, y, label], idx) => (
-                <g key={idx}>
-                  <circle cx={x as number} cy={y as number} r="16" className="rel-map__node" />
-                  <text
-                    x={x as number}
-                    y={(y as number) + 4}
-                    textAnchor="middle"
-                    className="rel-map__poi"
-                  >
-                    {label}
-                  </text>
-                </g>
-              ))}
-            </svg>
-            <ul className="rel-map__legend">
-              <li>
-                <i className="is-direct" /> Direct Connection
-              </li>
-              <li>
-                <i className="is-indirect" /> Indirect Connection
-              </li>
-              <li>
-                <i className="is-conflict" /> Conflict
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        <section className="panel dash-tasks">
-          <header className="panel__head">
-            <h2>Investigation Tasks</h2>
-          </header>
-          <ul className="task-list">
-            {tasks.map((task) => (
-              <li key={task.id} className={task.done ? 'is-done' : ''}>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTasks((prev) =>
-                      prev.map((t) =>
-                        t.id === task.id ? { ...t, done: !t.done } : t,
-                      ),
-                    )
-                  }
-                >
-                  <span className="task-list__box" aria-hidden="true">
-                    {task.done ? '✓' : ''}
-                  </span>
-                  {task.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section className="panel dash-notes">
           <header className="panel__head">
             <h2>Investigation Notes</h2>
           </header>
           <ul className="note-list">
             {NOTES.map((n) => (
-              <li key={n}>{n}</li>
+              <li key={n} className="note-list__seed">
+                {n}
+              </li>
+            ))}
+            {(team.investigationNotes ?? []).map((n) => (
+              <li key={n.id} className="note-list__user">
+                <div>
+                  <p>{n.text}</p>
+                  <time dateTime={n.at}>
+                    {new Date(n.at).toLocaleString()}
+                  </time>
+                </div>
+                <button
+                  type="button"
+                  className="note-list__remove"
+                  aria-label="Delete note"
+                  onClick={() => void removeInvestigationNote(n.id)}
+                >
+                  ×
+                </button>
+              </li>
             ))}
           </ul>
-          <div className="note-editor">
+          <form
+            className="note-editor"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const text = note.trim()
+              if (!text || noteBusy) return
+              setNoteBusy(true)
+              setNoteFlash(null)
+              void saveInvestigationNote(text)
+                .then(() => {
+                  setNote('')
+                  setNoteFlash('NOTE FILED')
+                })
+                .catch(() => {
+                  setNoteFlash('SAVE FAILED — retry')
+                })
+                .finally(() => setNoteBusy(false))
+            }}
+          >
             <div className="note-editor__tools" aria-hidden="true">
               <span>B</span>
               <span>I</span>
@@ -328,11 +261,13 @@ export function Dashboard() {
               onChange={(e) => setNote(e.target.value)}
               placeholder="Add classified observation…"
               rows={3}
+              required
             />
-            <button type="button" className="mfb-btn">
-              SAVE NOTE
+            {noteFlash ? <p className="note-editor__flash">{noteFlash}</p> : null}
+            <button type="submit" className="mfb-btn" disabled={noteBusy || !note.trim()}>
+              {noteBusy ? 'SAVING…' : 'SAVE NOTE'}
             </button>
-          </div>
+          </form>
         </section>
       </div>
     </div>

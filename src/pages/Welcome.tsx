@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { CASE } from '../data/case'
+import { MfbLogo } from '../components/MfbLogo'
 
 function AgentCard({
   agentName,
@@ -16,18 +17,14 @@ function AgentCard({
       <div className="welcome-agent__photo">
         {photo ? (
           <img
+            key={photo.slice(0, 96)}
             src={photo}
-            alt={agentName}
+            alt=""
             onError={(e) => {
               e.currentTarget.style.display = 'none'
-              const fallback = e.currentTarget.nextElementSibling
-              if (fallback instanceof HTMLElement) fallback.hidden = false
             }}
           />
         ) : null}
-        <div className="welcome-agent__fallback" hidden={Boolean(photo)}>
-          <span>{agentName.replace(/^Agent\s+/i, '').slice(0, 2)}</span>
-        </div>
       </div>
       <h2>{agentName}</h2>
       <p>{realName}</p>
@@ -58,9 +55,12 @@ export function Welcome() {
       <div className="welcome__desk" aria-hidden="true" />
 
       <header className="welcome__top">
-        <div>
-          <p className="welcome__bureau">META FORENSICS BUREAU</p>
-          <p className="welcome__case">CASE {CASE.id} · {CASE.codename}</p>
+        <div className="welcome__brand">
+          <MfbLogo className="welcome__seal" decorative />
+          <div>
+            <p className="welcome__bureau">META FORENSICS BUREAU</p>
+            <p className="welcome__case">CASE {CASE.id} · {CASE.codename}</p>
+          </div>
         </div>
         <span className="welcome__clearance">CLEARANCE GRANTED</span>
       </header>

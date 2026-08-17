@@ -8,13 +8,19 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Live investigation + crisis bus — open for the event so admin console
-    // (password-gated in-app, not Firebase auth) can broadcast to all units.
+    // Live investigation + crisis bus — MUST stay open for the event.
+    // Admin console is password-gated in the app, not via Firebase Auth
+    // (demo auth / Netlify broadcast writes as unauthenticated clients).
     match /investigation/{docId} {
       allow read, write: if true;
     }
 
     match /investigationTeams/{teamId} {
+      allow read, write: if true;
+    }
+
+    // Live admin roster edits (names + photos) — open for the event.
+    match /teamRoster/{teamId} {
       allow read, write: if true;
     }
 
